@@ -50,6 +50,8 @@
 {% block head %}{% endblock %}
 </head>
 <body class="lang-{{ lang }}">
+{% set sky_kind = 'home' if path == '' else ('project' if path and path.startswith('projects/') and path != 'projects/' else 'page') %}
+<canvas class="sky" data-sky="{{ sky_kind }}" aria-hidden="true"></canvas>
 <a class="skip" href="#main">{{ sui.skip }}</a>
 <header class="topbar">
   <div class="wrap bar">
@@ -81,5 +83,6 @@
   </div>
 </footer>
 <script src="/static/site.js" defer></script>
+<script src="/static/sky.js" defer></script>
 </body>
 </html>

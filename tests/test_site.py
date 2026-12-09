@@ -183,3 +183,18 @@ def test_image_size_reader():
     for j in jpgs:
         with Image.open(j) as im:
             assert image_size(j) == im.size, j
+
+
+def test_background_sky_on_every_site_page_only(built):
+    _, out = built
+    for f in out.rglob("*.html"):
+        body = f.read_text(encoding="utf8")
+        assert body.count('<canvas class="sky"') == 1, f
+        assert body.count('aria-hidden="true"></canvas>') == 1, f
+        assert body.count('<script src="/static/sky.js" defer></script>') == 1, f
+    assert 'data-sky="home"' in (out / "index.html").read_text(encoding="utf8")
+    assert (out / "static" / "sky.js").exists()
+    for tpl in (ROOT / "templates" / "print").rglob("*.html"):
+        assert "sky" not in tpl.read_text(encoding="utf8"), tpl
+    css = (ROOT / "static" / "site.css").read_text(encoding="utf8")
+    assert re.search(r"@media print \{[^}]*\.sky", css)

@@ -58,6 +58,10 @@ p { margin: 0 0 .9em; text-wrap: pretty; }
 main:focus { outline: none; }
 ::selection { background: color-mix(in srgb, var(--accent) 28%, transparent); }
 
+/* background sky (static/sky.js): fixed canvas under all content, never interactive */
+.sky { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; opacity: 0; transition: opacity 1.4s ease; }
+.sky.on { opacity: 1; }
+
 /* top bar */
 .topbar { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 86%, transparent); backdrop-filter: saturate(160%) blur(12px); -webkit-backdrop-filter: saturate(160%) blur(12px); border-bottom: 1px solid var(--line); }
 .bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 60px; }
@@ -302,7 +306,7 @@ figcaption { font-size: .84rem; line-height: 1.5; color: var(--ink2); margin-top
   *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
   .card:hover { transform: none; }
 }
-@media print { .topbar, .foot, .pager, .chips { display: none; } }
+@media print { .topbar, .foot, .pager, .chips, .sky { display: none; } }
 
 /* Go and hobbies (About) */
 .go-block .go-body { color: var(--ink2); line-height: 1.7; }
