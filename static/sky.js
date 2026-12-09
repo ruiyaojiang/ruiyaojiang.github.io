@@ -1,5 +1,7 @@
-// Background sky: a sparse, faint field of stars on a fixed canvas behind the page.
-// Pointer movement sends soft, irregular ripples across it that fade out slowly.
+// Background sky: a faint, unevenly scattered field of stars on a fixed canvas behind the page.
+// A few soft drifts and clusters over a sparse scatter, like a dim Milky Way.
+// The pointer is followed lazily by an invisible "ghost"; stars near its recent path drift
+// gently apart, brighten a little, then settle back over several seconds. No shapes are drawn.
 // Plain Canvas 2D, no dependencies. Colours come from the theme's CSS variables.
 (function () {
   var canvas = document.querySelector("canvas.sky");
@@ -14,19 +16,29 @@
 
   // Per-page character: same feel everywhere, slightly different density and tint.
   var PAGE = {
-    home:    { density: 1.0,  accent: 0.20, warm: 0.05 },
-    project: { density: 0.78, accent: 0.14, warm: 0.03 },
-    page:    { density: 0.88, accent: 0.16, warm: 0.04 }
-  }[canvas.dataset.sky] || { density: 0.88, accent: 0.16, warm: 0.04 };
+    home:    { density: 1.0,  accent: 0.16, warm: 0.05 },
+    project: { density: 0.78, accent: 0.12, warm: 0.03 },
+    page:    { density: 0.88, accent: 0.14, warm: 0.04 }
+  }[canvas.dataset.sky] || { density: 0.88, accent: 0.14, warm: 0.04 };
 
   var TAU = Math.PI * 2;
   var W = 0, H = 0, dpr = 1;
   var stars = [];
-  var ripples = [];
-  var MAX_RIPPLES = 22;
   var colors = null;
+  var haze = null, hazeScale = 4, hazeGain = 0;
+  var sprites = [];
   var running = false, rafId = 0, lastDraw = 0;
   var scrollY0 = window.scrollY || 0;
+  var DEPTH = 0.04;                 // scroll parallax of the whole sky
+  var driftX = 0, driftY = 0;       // very slow common drift (px)
+  var active = 0;                   // stars currently displaced or glowing
+
+  function rand(a, b) { return a + Math.random() * (b - a); }
+  function gauss() {
+    var u = 1 - Math.random(), v = Math.random();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(TAU * v);
+  }
+  function wrap(v, m) { return ((v % m) + m) % m; }
 
   // ---- colours -------------------------------------------------------------
   function parseColor(s) {
@@ -42,7 +54,7 @@
     if (m) return [+m[1], +m[2], +m[3]];
     return null;
   }
-  function rgb(c) { return "rgb(" + Math.round(c[0]) + "," + Math.round(c[1]) + "," + Math.round(c[2]) + ")"; }
+  function rgba(c, a) { return "rgba(" + Math.round(c[0]) + "," + Math.round(c[1]) + "," + Math.round(c[2]) + "," + a + ")"; }
   function isDark() {
     return root.dataset.theme === "dark" || (root.dataset.theme !== "light" && darkQuery.matches);
   }
@@ -52,41 +64,176 @@
     var ink = parseColor(cs.getPropertyValue(dark ? "--ink" : "--ink2")) || (dark ? [231, 233, 238] : [70, 75, 85]);
     var accent = parseColor(cs.getPropertyValue("--accent")) || (dark ? [138, 171, 255] : [39, 83, 201]);
     var warm = parseColor(cs.getPropertyValue("--warm")) || (dark ? [240, 161, 115] : [164, 71, 26]);
+    var rgb = [ink, accent, warm];
     colors = {
       dark: dark,
-      fill: [rgb(ink), rgb(accent), rgb(warm)],
-      accent: rgb(accent),
+      rgb: rgb,
+      fill: rgb.map(function (c) { return rgba(c, 1); }),
       // Light theme: ink dots on paper read stronger than pale dots on night, so scale down.
-      starAlpha: dark ? 0.5 : 0.30,
-      ringAlpha: dark ? 0.15 : 0.075
+      starAlpha: dark ? 0.72 : 0.42,
+      haloAlpha: dark ? 0.16 : 0.07,
+      hazeAlpha: dark ? 0.04 : 0.012     // peak opacity of the haze
     };
+    sprites = rgb.map(makeSprite);
+    if (W) buildHaze();
+  }
+  // Soft round halo, precomputed once per colour so stars never need their own gradient.
+  function makeSprite(c) {
+    var s = document.createElement("canvas");
+    s.width = s.height = 32;
+    var g = s.getContext("2d");
+    var gr = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+    gr.addColorStop(0, rgba(c, 1));
+    gr.addColorStop(0.18, rgba(c, 0.45));
+    gr.addColorStop(0.5, rgba(c, 0.10));
+    gr.addColorStop(1, rgba(c, 0));
+    g.fillStyle = gr;
+    g.fillRect(0, 0, 32, 32);
+    return s;
   }
 
-  // ---- stars ---------------------------------------------------------------
+  // ---- sky layout ----------------------------------------------------------
+  // Smooth 1-D and 2-D pseudo-noise from a few random sines: cheap and good enough here.
+  function sines(k) {
+    var a = [];
+    for (var i = 0; i < k; i++) a.push([rand(0.6, 2.6) * (i + 1), Math.random() * TAU, rand(0.5, 1) / (i + 1)]);
+    return a;
+  }
+  function noise1(h, t) {
+    var v = 0, n = 0;
+    for (var i = 0; i < h.length; i++) { v += h[i][2] * Math.sin(h[i][0] * t + h[i][1]); n += h[i][2]; }
+    return 0.5 + 0.5 * v / n;
+  }
+
+  var layout = null;
+  function makeLayout() {
+    var m = Math.min(W, H), diag = Math.hypot(W, H);
+    // One long, gently bent drift crossing the view diagonally (a faint Milky Way).
+    var ang = (Math.random() < 0.5 ? -1 : 1) * rand(0.35, 0.75) + (Math.random() < 0.5 ? 0 : Math.PI);
+    var band = {
+      cx: W * rand(0.35, 0.65), cy: H * rand(0.35, 0.65),
+      dx: Math.cos(ang), dy: Math.sin(ang),
+      len: diag * 1.15,
+      bendAmp: m * rand(0.06, 0.14), bendK: rand(0.8, 1.6), bendPh: Math.random() * TAU,
+      width: m * rand(0.07, 0.10),
+      wN: sines(3), dN: sines(4)
+    };
+    // A handful of smaller, elongated clusters with random orientation.
+    var clusters = [], nc = 3 + (Math.random() * 3 | 0);
+    for (var i = 0; i < nc; i++) {
+      var th = Math.random() * Math.PI;
+      clusters.push({
+        x: W * rand(0.05, 0.95), y: H * rand(0.05, 0.95),
+        c: Math.cos(th), s: Math.sin(th),
+        a: m * rand(0.05, 0.13), b: m * rand(0.02, 0.06),
+        w: rand(0.6, 1.4)
+      });
+    }
+    // Patchiness of the background scatter.
+    var patch = [sines(3), sines(3), rand(1.5, 3) / W, rand(1.5, 3) / H];
+    layout = { band: band, clusters: clusters, patch: patch };
+  }
+  function bandPoint(t) {
+    var b = layout.band, u = t / b.len;
+    var off = b.bendAmp * Math.sin(u * TAU * 0.5 * b.bendK + b.bendPh);
+    return [b.cx + b.dx * t - b.dy * off, b.cy + b.dy * t + b.dx * off];
+  }
+  function bandWidth(t) {
+    var b = layout.band;
+    return b.width * (0.45 + 1.1 * noise1(b.wN, t / b.len * 6));
+  }
+  function samplePos(kind) {
+    var tries = 0;
+    for (;;) {
+      var x, y;
+      if (kind === 1) {
+        var b = layout.band;
+        // Density along the drift varies: some stretches rich, others thin.
+        var t, dd;
+        do { t = rand(-0.5, 0.5) * b.len; dd = 0.1 + 0.9 * Math.pow(noise1(b.dN, t / b.len * 7), 1.7); } while (Math.random() > dd && ++tries < 30);
+        var p = bandPoint(t), wd = bandWidth(t);
+        var off = gauss() * wd * (Math.random() < 0.15 ? 2.2 : 1);
+        x = p[0] - b.dy * off; y = p[1] + b.dx * off;
+      } else if (kind === 2) {
+        var cl = layout.clusters, tot = 0, k;
+        for (k = 0; k < cl.length; k++) tot += cl[k].w;
+        var r = Math.random() * tot;
+        for (k = 0; k < cl.length - 1 && r > cl[k].w; k++) r -= cl[k].w;
+        var c = cl[k], ga = gauss() * c.a, gb = gauss() * c.b;
+        x = c.x + ga * c.c - gb * c.s; y = c.y + ga * c.s + gb * c.c;
+      } else {
+        x = Math.random() * W; y = Math.random() * H;
+        var pa = layout.patch;
+        var f = noise1(pa[0], x * pa[2] * 3) * noise1(pa[1], y * pa[3] * 3);
+        if (Math.random() > 0.15 + 1.4 * f && ++tries < 30) continue;
+      }
+      if (x >= 0 && x < W && y >= 0 && y < H) return [x, y];
+      if (++tries > 40) return [Math.random() * W, Math.random() * H];
+    }
+  }
+
   function makeStars() {
-    var area = W * H;
-    var n = Math.round(Math.min(300, Math.max(70, area / 5200)) * PAGE.density);
+    makeLayout();
+    var n = Math.round(Math.min(560, Math.max(160, W * H / 2300)) * PAGE.density);
     stars = [];
     for (var i = 0; i < n; i++) {
       var u = Math.random();
-      var group = u < PAGE.warm ? 2 : (u < PAGE.warm + PAGE.accent ? 1 : 0);
-      var big = Math.random() < 0.07;
-      var x0 = Math.random() * W, y0 = Math.random() * H;
+      var kind = u < 0.36 ? 0 : (u < 0.76 ? 1 : 2);
+      var p = samplePos(kind);
+      var v = Math.random();
+      var group = v < PAGE.warm ? 2 : (v < PAGE.warm + PAGE.accent ? 1 : 0);
+      var bright = Math.random() < (kind === 1 ? 0.02 : 0.045);
+      var z = Math.pow(Math.random(), 2.4);           // most stars are tiny and faint
+      var r = bright ? rand(0.8, 1.2) : 0.42 + 0.5 * z;
+      var a = bright ? rand(0.65, 0.95) : 0.2 + 0.6 * Math.pow(Math.random(), 1.3) * (0.6 + z);
+      if (kind === 1) { r *= 0.92; a *= 0.9; }         // the drift reads as fine dust
+      var deep = Math.random() < 0.12;
       stars.push({
-        x: x0, y: y0, sx: x0, sy: y0,
-        r: big ? 0.9 + Math.random() * 0.5 : 0.35 + Math.random() * 0.5,
-        a: big ? 0.55 + Math.random() * 0.35 : 0.18 + Math.random() * 0.5,
-        g: group,
-        tw: 0.15 + Math.random() * 0.5,          // twinkle frequency (Hz)
-        tw2: 0.03 + Math.random() * 0.09,         // slow second component
-        ph: Math.random() * TAU,
-        vx: (Math.random() - 0.5) * 1.6,          // drift, px per second
-        vy: (Math.random() - 0.5) * 1.0 - 0.4,
-        depth: 0.02 + Math.random() * 0.06       // scroll parallax
+        x: p[0], y: p[1], r: r, a: Math.min(0.95, a), g: group, halo: bright,
+        tw: rand(0.04, 0.28), tw2: rand(0.01, 0.06), td: deep ? rand(0.35, 0.55) : rand(0.08, 0.25),
+        ph: Math.random() * TAU, ph2: Math.random() * TAU,
+        // response to the pointer: displacement, velocity, glow and a per-star temperament
+        ox: 0, oy: 0, ux: 0, uy: 0, e: 0,
+        sens: rand(0.35, 1.25), cr: 1, sr: 0,
+        ks: rand(0.45, 1.0), wf: rand(0.25, 0.7), wp: Math.random() * TAU
       });
     }
+    // each star is pushed slightly off the outward direction, by its own fixed angle
+    stars.forEach(function (s) { var rot = rand(-0.7, 0.7); s.cr = Math.cos(rot); s.sr = Math.sin(rot); });
     // Group by colour so fillStyle changes at most three times per frame.
     stars.sort(function (p, q) { return p.g - q.g; });
+    buildHaze();
+  }
+
+  // Barely visible haze along the richest parts of the drift, rendered once at low resolution.
+  function buildHaze() {
+    if (!layout || !colors) return;
+    var hw = Math.ceil(W / hazeScale), hh = Math.ceil(H / hazeScale);
+    haze = haze || document.createElement("canvas");
+    haze.width = hw; haze.height = hh;
+    var g = haze.getContext("2d");
+    g.clearRect(0, 0, hw, hh);
+    var b = layout.band, c = colors.rgb[0];
+    for (var i = 0; i < 140; i++) {
+      var t = rand(-0.5, 0.5) * b.len;
+      var dd = Math.pow(noise1(b.dN, t / b.len * 7), 2.2);
+      var p = bandPoint(t), wd = bandWidth(t);
+      var off = gauss() * wd * 0.5;
+      var x = (p[0] - b.dy * off) / hazeScale, y = (p[1] + b.dx * off) / hazeScale;
+      var rr = wd * rand(0.8, 1.6) / hazeScale;
+      // elongated along the drift
+      g.setTransform(b.dx * 2.2, b.dy * 2.2, -b.dy, b.dx, x, y);
+      var gr = g.createRadialGradient(0, 0, 0, 0, 0, rr);
+      gr.addColorStop(0, rgba(c, 0.2 * dd));
+      gr.addColorStop(1, rgba(c, 0));
+      g.fillStyle = gr;
+      g.fillRect(-rr, -rr, rr * 2, rr * 2);
+    }
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    // normalise so the densest spot sits at exactly hazeAlpha, whatever the random layout
+    var px = g.getImageData(0, 0, hw, hh).data, peak = 1;
+    for (var j = 3; j < px.length; j += 4) if (px[j] > peak) peak = px[j];
+    hazeGain = Math.min(1, colors.hazeAlpha * 255 / peak);
   }
 
   function resize() {
@@ -98,161 +245,185 @@
     canvas.width = Math.round(W * dpr);
     canvas.height = Math.round(H * dpr);
     if (!stars.length || !oldW || Math.abs(W * H - oldW * oldH) > 0.3 * oldW * oldH) makeStars();
-    else stars.forEach(function (s) { s.x = s.sx = s.x / oldW * W; s.y = s.sy = s.y / oldH * H; });
+    else {
+      stars.forEach(function (s) { s.x = s.x / oldW * W; s.y = s.y / oldH * H; });
+      var b = layout.band; b.cx = b.cx / oldW * W; b.cy = b.cy / oldH * H;
+      buildHaze();
+    }
     draw(performance.now(), 0);
   }
 
-  // ---- ripples -------------------------------------------------------------
-  // A ripple's front decelerates like a wave in water; its outline is bent by a few
-  // slowly rotating harmonics, and every parameter is randomised, so no two match.
-  function addRipple(x, y, strength) {
-    var ts = 1.8 + Math.random() * 1.6;
-    ripples.push({
-      x: x + (Math.random() - 0.5) * 14,
-      y: y + (Math.random() - 0.5) * 14,
-      t0: performance.now(),
-      v0: 70 + Math.random() * 90,                 // initial speed px/s
-      ts: ts,                                       // deceleration time constant
-      w: 16 + Math.random() * 22,                   // band half-width
-      amp: strength * (0.55 + Math.random() * 0.45),
-      life: 1.6 + Math.random() * 1.4,              // exponential decay constant (s)
-      h: [
-        [2 + (Math.random() * 2 | 0), 0.03 + Math.random() * 0.04, Math.random() * TAU, (Math.random() - 0.5) * 0.8],
-        [5 + (Math.random() * 3 | 0), 0.01 + Math.random() * 0.02, Math.random() * TAU, (Math.random() - 0.5) * 1.4]
-      ]
-    });
-    if (ripples.length > MAX_RIPPLES) ripples.shift();
-    wake();
-  }
-  function bend(r, th, age) {
-    var h0 = r.h[0], h1 = r.h[1];
-    return 1 + h0[1] * Math.sin(h0[0] * th + h0[2] + h0[3] * age) + h1[1] * Math.sin(h1[0] * th + h1[2] + h1[3] * age);
-  }
+  // ---- the lazy pointer ----------------------------------------------------
+  // The ghost follows the real pointer on a soft, slightly underdamped spring, with a slow
+  // wander, so it lags behind and never traces the path exactly. As it moves it leaves a
+  // short trail of influence points, each with its own random reach and strength.
+  var ptr = { x: 0, y: 0, on: false };
+  var ghost = { x: 0, y: 0, vx: 0, vy: 0, on: false, travelled: 0, gap: 40 };
+  var trail = [], MAX_TRAIL = 14;
 
-  // Pointer: emit by travelled distance with a random spacing and a time floor.
-  var lastX = null, lastY = null, travelled = 0, nextGap = 90, lastEmit = 0;
+  function addPoint(x, y, vx, vy, strength) {
+    var sp = Math.hypot(vx, vy) || 1;
+    trail.push({
+      x: x + rand(-10, 10), y: y + rand(-10, 10),
+      mx: vx / sp, my: vy / sp,
+      vx: vx * 0.25, vy: vy * 0.25,
+      r: rand(55, 120), s: strength * rand(0.5, 1),
+      age: 0, life: rand(0.7, 1.4)
+    });
+    if (trail.length > MAX_TRAIL) trail.shift();
+  }
   function onMove(e) {
     if (e.pointerType && e.pointerType !== "mouse" && e.pointerType !== "pen") return;
-    var x = e.clientX, y = e.clientY;
-    if (lastX !== null) travelled += Math.hypot(x - lastX, y - lastY);
-    lastX = x; lastY = y;
-    var now = performance.now();
-    if (travelled >= nextGap && now - lastEmit > 70) {
-      var speed = travelled / Math.max(16, now - lastEmit);   // px per ms
-      addRipple(x, y, Math.min(1, 0.45 + speed * 0.25));
-      travelled = 0; lastEmit = now;
-      nextGap = 70 + Math.random() * 120;
-    }
+    ptr.x = e.clientX; ptr.y = e.clientY;
+    if (!ptr.on) { ptr.on = true; ghost.x = ptr.x; ghost.y = ptr.y; ghost.on = true; }
+    wake();
   }
   function onDown(e) {
-    if (e.pointerType === "touch") addRipple(e.clientX, e.clientY, 0.5);
+    if (e.pointerType !== "touch") return;
+    // A tap only lets a little patch of sky bloom gently; touch has no ghost to follow.
+    addPoint(e.clientX, e.clientY, rand(-1, 1), rand(-1, 1), 0.45);
+    wake();
+  }
+  function stepGhost(dt, t) {
+    if (!ghost.on) return;
+    var wx = 14 * Math.sin(t * 0.37 + 1.3) + 8 * Math.sin(t * 0.91);
+    var wy = 12 * Math.sin(t * 0.29 + 4.1) + 7 * Math.sin(t * 0.83 + 2);
+    var k = 5.0, c = 3.4;                           // low stiffness, a little under critical damping
+    ghost.vx += (k * (ptr.x + wx - ghost.x) - c * ghost.vx) * dt;
+    ghost.vy += (k * (ptr.y + wy - ghost.y) - c * ghost.vy) * dt;
+    var mx = ghost.vx * dt, my = ghost.vy * dt;
+    ghost.x += mx; ghost.y += my;
+    var sp = Math.hypot(ghost.vx, ghost.vy);
+    ghost.travelled += Math.hypot(mx, my);
+    if (sp > 25 && ghost.travelled > ghost.gap) {
+      addPoint(ghost.x, ghost.y, ghost.vx, ghost.vy, Math.min(1, 0.3 + sp / 700));
+      ghost.travelled = 0; ghost.gap = rand(22, 60);
+    }
+    return sp;
   }
 
-  // ---- drawing -------------------------------------------------------------
-  var boost = new Float32Array(400), dx = new Float32Array(400), dy = new Float32Array(400);
+  // ---- simulation and drawing ----------------------------------------------
+  var MAXOFF = 16;
+  function step(dt, t) {
+    var gs = stepGhost(dt, t) || 0;
+    var i, k, s, n = stars.length;
+    // age and drift the trail
+    var alive = [];
+    for (k = 0; k < trail.length; k++) {
+      var q = trail[k];
+      q.age += dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= 1 - 2 * dt; q.vy *= 1 - 2 * dt;
+      q.env = q.s * (1 - Math.exp(-q.age * 5)) * Math.exp(-q.age / q.life);
+      if (q.env > 0.01 || q.age < 0.2) alive.push(q);
+    }
+    trail = alive;
+    var sy = (window.scrollY || 0) - scrollY0;
+    active = 0;
+    for (i = 0; i < n; i++) {
+      s = stars[i];
+      var px = wrap(s.x + driftX, W), py = wrap(s.y + driftY - sy * DEPTH, H);
+      s.px = px; s.py = py;
+      for (k = 0; k < trail.length; k++) {
+        q = trail[k];
+        var ex = px - q.x, ey = py - q.y, rr = q.r;
+        if (ex > rr || ex < -rr || ey > rr || ey < -rr) continue;
+        var d2 = ex * ex + ey * ey;
+        if (d2 > rr * rr) continue;
+        var d = Math.sqrt(d2) + 1e-3, f = 1 - d2 / (rr * rr);
+        var w = q.env * f * f * s.sens;
+        // outward, a little along the motion, turned by the star's own temperament
+        var ax = 0.75 * ex / d + 0.45 * q.mx, ay = 0.75 * ey / d + 0.45 * q.my;
+        s.ux += (ax * s.cr - ay * s.sr) * w * 34 * dt;
+        s.uy += (ax * s.sr + ay * s.cr) * w * 34 * dt;
+        s.e += w * 1.4 * dt;
+      }
+      if (s.e > 0.002 || s.ox * s.ox + s.oy * s.oy > 0.01 || s.ux * s.ux + s.uy * s.uy > 0.01) {
+        active++;
+        // slow, damped return with a faint wander while the star is still unsettled
+        var m = Math.min(1, s.e * 2 + Math.hypot(s.ox, s.oy) / 8);
+        var nx = Math.sin(t * s.wf + s.wp) * 2.2 * m, ny = Math.cos(t * s.wf * 1.3 + s.wp) * 2.2 * m;
+        var kk = s.ks, cc = 1.7 * Math.sqrt(kk);
+        s.ux += (-kk * s.ox - cc * s.ux + nx) * dt;
+        s.uy += (-kk * s.oy - cc * s.uy + ny) * dt;
+        s.ox += s.ux * dt; s.oy += s.uy * dt;
+        var o = Math.hypot(s.ox, s.oy);
+        if (o > MAXOFF) { s.ox *= MAXOFF / o; s.oy *= MAXOFF / o; s.ux *= 0.8; s.uy *= 0.8; }
+        s.e *= Math.exp(-dt / 1.8);
+        if (s.e > 1) s.e = 1;
+      } else { s.ox = s.oy = s.ux = s.uy = s.e = 0; }
+    }
+    return gs;
+  }
 
   function draw(now, dt) {
     if (!colors) readColors();
     var t = now / 1000;
+    if (dt > 0) { driftX += 0.35 * dt; driftY -= 0.12 * dt; }
+    var gs = 0;
+    if (dt > 0) gs = step(dt, t);
+    else {
+      var sy0 = (reduce ? 0 : (window.scrollY || 0) - scrollY0);
+      for (var j = 0; j < stars.length; j++) {
+        stars[j].px = wrap(stars[j].x + driftX, W); stars[j].py = wrap(stars[j].y + driftY - sy0 * DEPTH, H);
+      }
+    }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
 
-    var sy = reduce ? scrollY0 : (window.scrollY || 0);
-    var n = stars.length, i, s;
-    if (boost.length < n) { boost = new Float32Array(n); dx = new Float32Array(n); dy = new Float32Array(n); }
-    for (i = 0; i < n; i++) { boost[i] = 0; dx[i] = 0; dy[i] = 0; }
-
-    // Ripples: faint wavering rings, and a field that brightens and nudges stars.
-    var alive = [];
-    for (var k = 0; k < ripples.length; k++) {
-      var r = ripples[k];
-      var age = (now - r.t0) / 1000;
-      var env = r.amp * Math.exp(-age / r.life) * Math.min(1, age * 5);
-      if (env < 0.008 && age > 0.3) continue;
-      alive.push(r);
-      var front = r.v0 * r.ts * (1 - Math.exp(-age / r.ts));
-      var wBand = r.w * (1 + age * 0.35);           // the band spreads as it travels
-
-      // Ring: a noisy closed path, stroked twice (wide and faint, then thin) for softness.
-      if (front > 2) {
-        ctx.beginPath();
-        var seg = 48;
-        for (var j = 0; j <= seg; j++) {
-          var th = j / seg * TAU;
-          var rr = front * bend(r, th, age);
-          var px = r.x + Math.cos(th) * rr, py = r.y + Math.sin(th) * rr;
-          if (j) ctx.lineTo(px, py); else ctx.moveTo(px, py);
-        }
-        ctx.strokeStyle = colors.accent;
-        ctx.globalAlpha = colors.ringAlpha * env * 0.4;
-        ctx.lineWidth = wBand * 1.1;
-        ctx.stroke();
-        ctx.globalAlpha = colors.ringAlpha * env * 0.4;
-        ctx.lineWidth = 1 + wBand * 0.12;
-        ctx.stroke();
-      }
-
-      var reach = front * 1.15 + 3 * wBand;
-      var inner = Math.max(0, front * 0.85 - 3 * wBand);
-      for (i = 0; i < n; i++) {
-        s = stars[i];
-        var ox = s.sx - r.x, oy = s.sy - r.y;
-        if (ox > reach || ox < -reach || oy > reach || oy < -reach) continue;
-        var d = Math.sqrt(ox * ox + oy * oy);
-        if (d > reach || d < inner * 0.5) {
-          // Inside the ring, only the lingering wake remains.
-          if (d < front) boost[i] += env * 0.25 * Math.exp((d - front) / (front * 0.5 + 1));
-          continue;
-        }
-        var q = (d - front * bend(r, Math.atan2(oy, ox), age)) / wBand;
-        var bump = Math.exp(-q * q);
-        var wake2 = q < 0 ? 0.25 * Math.exp(q * 0.25) : 0;
-        boost[i] += env * (bump + wake2);
-        if (d > 0.5) {
-          var push = env * 4.5 * -q * bump / d;     // derivative of the bump: out then back
-          dx[i] += ox * push; dy[i] += oy * push;
-        }
-      }
+    // haze, wrapped with the same drift as the stars
+    if (haze) {
+      var hx = wrap(driftX, W), hy = wrap(driftY - (reduce ? 0 : (window.scrollY || 0) - scrollY0) * DEPTH, H);
+      ctx.globalAlpha = hazeGain;
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(haze, hx - W, hy - H, W, H); ctx.drawImage(haze, hx, hy - H, W, H);
+      ctx.drawImage(haze, hx - W, hy, W, H); ctx.drawImage(haze, hx, hy, W, H);
     }
-    ripples = alive;
 
-    // Stars.
-    var base = colors.starAlpha, curG = -1;
+    var base = colors.starAlpha, curG = -1, n = stars.length, s, i;
+    var halos = null;
     for (i = 0; i < n; i++) {
       s = stars[i];
-      if (dt > 0) {
-        s.x += s.vx * dt; s.y += s.vy * dt;
-        if (s.x < -4) s.x += W + 8; else if (s.x > W + 4) s.x -= W + 8;
-        if (s.y < -4) s.y += H + 8; else if (s.y > H + 4) s.y -= H + 8;
-      }
-      var y = s.y - (sy - scrollY0) * s.depth;
-      y = ((y + 4) % (H + 8) + (H + 8)) % (H + 8) - 4;
-      s.sx = s.x; s.sy = y;                          // screen position, used next frame by ripples
-      var tw = reduce ? 1 : 0.72 + 0.18 * Math.sin(t * s.tw * TAU + s.ph) + 0.10 * Math.sin(t * s.tw2 * TAU + s.ph * 1.7);
-      var b = boost[i] > 1.6 ? 1.6 : boost[i];
-      var a = base * s.a * tw * (1 + b * 1.6);
-      if (a > 0.9) a = 0.9;
+      var tw = reduce ? 1 : 1 - s.td * (0.5 + 0.5 * Math.sin(t * s.tw * TAU + s.ph)) * (0.6 + 0.4 * Math.sin(t * s.tw2 * TAU + s.ph2));
+      var e = s.e;
+      var a = base * s.a * tw * (1 + e * 1.3);
+      if (a > 0.92) a = 0.92;
+      var x = s.px + s.ox, y = s.py + s.oy;
+      if (s.halo || e > 0.12) (halos || (halos = [])).push(i);
       if (a < 0.01) continue;
       if (s.g !== curG) { curG = s.g; ctx.fillStyle = colors.fill[curG]; }
       ctx.globalAlpha = a;
-      var rad = s.r * (1 + b * 0.45);
-      var x = s.x + dx[i], yy = y + dy[i];
-      if (rad < 0.75) ctx.fillRect(x - rad, yy - rad, rad * 2, rad * 2);
-      else { ctx.beginPath(); ctx.arc(x, yy, rad, 0, TAU); ctx.fill(); }
+      var rad = s.r * (1 + e * 0.4);
+      if (rad < 0.8) ctx.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+      else { ctx.beginPath(); ctx.arc(x, y, rad, 0, TAU); ctx.fill(); }
+    }
+    // soft halos: the few bright stars, and any star blooming under the pointer
+    if (halos) {
+      for (var h = 0; h < halos.length; h++) {
+        s = stars[halos[h]];
+        var tw2 = reduce ? 1 : 1 - s.td * (0.5 + 0.5 * Math.sin(t * s.tw * TAU + s.ph));
+        var ha = colors.haloAlpha * (s.halo ? s.a : 0) * tw2 + colors.haloAlpha * 0.9 * Math.min(1, s.e) * s.a;
+        if (ha < 0.004) continue;
+        var R = (s.halo ? 5 : 3.5) * s.r * (1.6 + s.e * 1.6);
+        ctx.globalAlpha = Math.min(0.5, ha);
+        ctx.drawImage(sprites[s.g], s.px + s.ox - R, s.py + s.oy - R, R * 2, R * 2);
+      }
     }
     ctx.globalAlpha = 1;
+    return gs;
   }
 
   // ---- scheduling ----------------------------------------------------------
-  // ~60 fps while ripples are alive, ~24 fps for the idle twinkle, nothing when hidden.
+  // Up to 60 fps while the sky is responding, ~25 fps for the idle twinkle, nothing when hidden.
+  var busy = false;
   function frame(now) {
     rafId = 0;
     if (!running) return;
-    var minGap = ripples.length ? 15 : 41;
+    var minGap = busy ? 15 : 39;
     if (now - lastDraw >= minGap) {
       var dt = lastDraw ? Math.min(0.1, (now - lastDraw) / 1000) : 0;
       lastDraw = now;
-      draw(now, dt);
+      var gs = draw(now, dt);
+      var lag = ghost.on ? Math.hypot(ptr.x - ghost.x, ptr.y - ghost.y) : 0;
+      busy = active > 0 || trail.length > 0 || gs > 3 || lag > 30;
     }
     rafId = requestAnimationFrame(frame);
   }
@@ -276,7 +447,8 @@
     new MutationObserver(retheme).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
     if (darkQuery.addEventListener) darkQuery.addEventListener("change", retheme);
     if (motionQuery.addEventListener) motionQuery.addEventListener("change", function (e) {
-      reduce = e.matches; ripples = [];
+      reduce = e.matches; trail = [];
+      stars.forEach(function (s) { s.ox = s.oy = s.ux = s.uy = s.e = 0; });
       if (reduce) { sleep(); draw(performance.now(), 0); } else wake();
     });
     window.addEventListener("pointermove", function (e) { if (!reduce) onMove(e); }, { passive: true });
