@@ -1,0 +1,41 @@
+{% extends "site/base.html" %}
+{% block title %}{{ sui.about }} · {{ profile.name|t }}{% endblock %}
+{% block description %}{{ profile.positioning|t }}{% endblock %}
+{% block main %}
+<section class="wrap page-head narrow">
+  <h1>{{ sui.about }}</h1>
+  <p class="lede">{{ profile.positioning|t }}</p>
+  <div class="hero-links">
+    <a class="btn primary" href="/assets/pdf/Ruiyao_Jiang_Portfolio_EN.pdf" hreflang="en">{{ sui.cv }} {{ sui.cv_lang_en }} <span aria-hidden="true">↓</span></a>
+    <a class="btn" href="/assets/pdf/Ruiyao_Jiang_Portfolio_ZH.pdf" hreflang="zh-CN">{{ sui.cv }} {{ sui.cv_lang_zh }} <span aria-hidden="true">↓</span></a>
+  </div>
+</section>
+<section class="wrap two-col about-cols">
+  <div>
+    <h2>{{ ui.education }}</h2>
+    <ol class="timeline">{% for e in profile.education %}<li><span class="when">{{ e.when|dt }}</span><b>{{ e.school|t }}</b><span>{{ e.degree|t }}</span></li>{% endfor %}</ol>
+    <h2>{{ ui.languages }}</h2>
+    <p class="langs">{{ profile.languages|t }}</p>
+  </div>
+  <div>
+    <h2>{{ ui.experience }}</h2>
+    <ol class="timeline">{% for e in profile.experience %}<li><span class="when">{{ e.when|dt }}</span><b>{{ e.org|t }}</b><span>{{ e.role|t }}</span></li>{% endfor %}</ol>
+  </div>
+</section>
+<section class="wrap">
+  <h2>{{ ui.competencies }}</h2>
+  <div class="comp grid3">{% for c in profile.competencies %}<div><b>{{ c.title|t }}</b><span>{{ c.body|t }}</span></div>{% endfor %}</div>
+</section>
+{% if profile.go %}
+<section class="wrap two-col about-cols go-block" id="go">
+  <div>
+    <h2>{{ profile.go.title|t }}</h2>
+    <p class="go-body">{{ (profile.go.body|t)|replace('{prefix}', prefix)|safe }}</p>
+    <ul class="stack hobbies">{% for h in profile.go.hobbies %}<li>{{ h|t }}</li>{% endfor %}</ul>
+  </div>
+  <div>
+    <ol class="timeline">{% for r in profile.go.records %}<li><span class="when">{{ r.when|dt }}</span><b>{{ r.event|t }}</b><span>{{ r.result|t }}</span></li>{% endfor %}</ol>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

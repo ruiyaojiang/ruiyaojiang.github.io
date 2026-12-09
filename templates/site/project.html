@@ -1,0 +1,55 @@
+{% extends "site/base.html" %}
+{% import "site/macros.html" as m with context %}
+{% block title %}{{ p.text[lang].title }} · {{ profile.name|t }}{% endblock %}
+{% block description %}{{ p.text[lang].tagline }}{% endblock %}
+{% block image %}{{ project_image(p) or default_image or '' }}{% endblock %}
+{% block og_type %}article{% endblock %}
+{% block main %}
+{% set media = web_media(p) %}
+{% set lead_wide = media and media[0][1].wide %}
+<article class="wrap project">
+  <a class="crumb" href="{{ prefix }}/projects/"><span aria-hidden="true">←</span> {{ sui.back_projects }}</a>
+  <header class="p-head">
+    <p class="eyebrow">{{ ui.groups[p.group] }}{% if p.status %} <span class="badge">{{ p.status|t }}</span>{% endif %}</p>
+    <h1>{{ p.text[lang].title }}</h1>
+    <p class="lede">{{ p.text[lang].tagline }}</p>
+    <div class="meta">
+      <span class="mono">{{ p.period|dt }}</span>
+      <span>{{ p.role|t }}</span>
+      {% for l in p.links %}<a class="ext" href="{{ l.url }}">{{ l.label }} <span aria-hidden="true">↗</span></a>{% endfor %}
+    </div>
+    {% if p.stack %}<ul class="stack" aria-label="{{ ui.stack }}">{% for s in p.stack %}<li>{{ s }}</li>{% endfor %}</ul>{% endif %}
+  </header>
+
+  {% if lead_wide %}<div class="lead-media">{{ m.media(media[0][0], media[0][1]) }}</div>{% endif %}
+
+  {% if p.metrics %}{{ m.numbers(p.metrics, 'four') }}{% endif %}
+
+  <section class="row"><h2>{{ ui.problem }}</h2><div class="prose">{{ p.text[lang].problem|md }}</div></section>
+  <section class="row"><h2>{{ ui.approach }}</h2><div class="prose">{{ p.text[lang].approach|md }}</div></section>
+
+  {% if p.diagram %}{{ m.diagram(p.diagram) }}{% endif %}
+
+  <section class="row results"><h2>{{ ui.results }}</h2><div class="prose">{{ p.text[lang].results|md }}</div></section>
+
+  {% if p.charts %}
+  <div class="charts">
+    {% for c in p.charts %}<figure class="chart{{ ' span' if c.wide }}"><div class="plate">{{ svg(c.name) }}</div><figcaption>{{ c.caption|t }}</figcaption></figure>{% endfor %}
+  </div>
+  {% endif %}
+
+  {% set rest = media[1:] if lead_wide else media %}
+  {% if rest %}
+  <div class="gallery">{% for i, mm in rest %}{{ m.media(i, mm) }}{% endfor %}</div>
+  {% endif %}
+
+  <section class="row"><h2>{{ ui.contribution }}</h2><div class="prose">{{ p.text[lang].contribution|md }}</div></section>
+  {% if p.text[lang].challenges %}<section class="row"><h2>{{ ui.challenges }}</h2><div class="prose">{{ p.text[lang].challenges|md }}</div></section>{% endif %}
+  {% if p.text[lang].note %}<p class="note">{{ p.text[lang].note }}</p>{% endif %}
+
+  <nav class="pager" aria-label="{{ sui.projects }}">
+    {% if prev_p %}<a href="{{ prefix }}/projects/{{ prev_p.slug }}/" rel="prev"><span><span aria-hidden="true">←</span> {{ sui.prev }}</span>{{ prev_p.text[lang].title }}</a>{% else %}<span></span>{% endif %}
+    {% if next_p %}<a class="next" href="{{ prefix }}/projects/{{ next_p.slug }}/" rel="next"><span>{{ sui.next }} <span aria-hidden="true">→</span></span>{{ next_p.text[lang].title }}</a>{% endif %}
+  </nav>
+</article>
+{% endblock %}

@@ -1,0 +1,77 @@
+slug: fr3-safety
+order: 60
+group: robotics
+period: "2026.09 – 2026.11"
+role: {zh: FR3 上线与运动安全护栏的作者, en: "Author of the FR3 bring-up and the motion guards"}
+stack: [franka_ros2, libfranka, ROS 2, MoveIt, Docker, Franka FR3, Franka Panda, C++, Python]
+metrics:
+  - {value: "20/20", label: {zh: 假机器人往返测试，误差 0.0008 rad, en: "fake-robot round trips, 0.0008 rad error"}}
+  - {value: "σ < 0.06", label: {zh: 近奇异目标在执行前被拒绝, en: near-singular goals refused before execution}}
+  - {value: "2 arms", label: {zh: 同一套代码切换 Panda / FR3, en: one codebase for Panda and FR3}}
+  - {value: "0.9.1 / 0.20.4", label: {zh: 两个 libfranka 版本各自隔离构建, en: two libfranka versions built side by side}}
+diagram:
+  - nodes:
+      - {t: {zh: Desk, en: Desk}, s: {zh: 解锁制动、执行模式, en: "unlock brakes, Execution mode"}}
+      - {t: {zh: engage-fr3, en: engage-fr3}, s: {zh: 令牌 + FCI 接口, en: token + FCI endpoint}}
+      - {t: {zh: FR3 bringup, en: FR3 bringup}, s: {zh: research3 容器（libfranka 0.20.4）, en: "research3 container (libfranka 0.20.4)"}}
+      - {t: {zh: /move_arm, en: /move_arm}}
+    down: {zh: 每个运动目标先过三道护栏，再交给硬件接口, en: "every motion goal passes three guards before the hardware interface"}
+  - nodes:
+      - {t: {zh: 关节限位, en: Joint limits}, s: {zh: 超限目标直接拒绝, en: out-of-range goals refused}, hot: true}
+      - {t: {zh: 奇异性 σ, en: Singularity σ}, s: {zh: 笛卡尔、序列和规划路径都检查, en: "Cartesian, sequence and planned-path goals"}, hot: true}
+      - {t: {zh: 无进展重试, en: No-progress retry}, s: {zh: 原地重试被拦截, en: retries that change nothing are blocked}, hot: true}
+      - {t: {zh: FrankaHardwareInterface, en: FrankaHardwareInterface}}
+media:
+  - kind: image
+    src: assets/media/fr3-safety/meshes_before.jpg
+    caption: {zh: 修复前：仿真中的机械臂只有几何原语, en: "Before: the simulated arm rendered as primitives"}
+  - kind: image
+    src: assets/media/fr3-safety/meshes_after.jpg
+    caption: {zh: 修复后：加载 Franka 官方网格, en: "After: official Franka meshes loaded"}
+links: []
+zh:
+  title: Franka FR3 上线与运动安全护栏
+  tagline: 同一套代码驱动 Panda 和 FR3 两代机械臂，危险的运动目标在到达硬件之前就被拒绝。
+  problem: |
+    组里新到一台 Franka FR3，现有代码只支持 Panda。两代机器人需要不同版本的 libfranka（Panda ≤ 0.9.x，FR3 ≥ 0.10），
+    控制接口（Desk、FCI）也不同。风险更大的是运动目标本身：一个落在关节限位外的目标会让机械臂顶到限位，只能人工恢复。
+  approach: |
+    - 构建：根 Dockerfile 用构建参数切换 libfranka 版本，FR3 有独立的镜像标签，两条构建线互不干扰。
+    - msr-arm：机器人名参数化、存储按机械臂分开、新增 FR3 启动文件；FCI 接入流程脚本化。
+    - 三道运动护栏：拒绝关节限位外的目标；拒绝奇异值 σ < 0.06 的目标（覆盖笛卡尔、序列和规划路径目标）；拦截没有进展的重试。
+  results: |
+    - 关节限位护栏已合入 msr-arm，其余两道在评审中。假机器人往返测试 20/20，误差 0.0008 rad；一个曾经穿过 σ = 0.0012 的目标现在会被拒绝。
+    - FR3 首次运动：6 号关节 2.2953 → 1.5806 rad（41°），所有关节与 ready 位姿相差都小于 0.010 rad。
+  contribution: |
+    FR3 构建线、上线与 FCI 流程、三道护栏及其测试。
+  challenges: |
+    - FR3 的 Desk 5.10.0 没有控制制动的 REST 路由，必须先在网页端解锁制动并进入执行模式，FCI 才能开启。
+    - 加速度缩放不起作用：实测发现缺少 joint_limits.yaml 时 MoveIt 使用固定加速度，只有速度缩放生效（1% 时用时 85.5 s，对比 2.99 s）。
+    - SRDF 中的 extended 位姿超出 FR3 的 4 号关节范围，曾导致一次需要人工恢复的事故；此后每个目标在执行前都先过限位和雅可比检查。
+en:
+  title: Franka FR3 bring-up and motion-safety guards
+  tagline: One codebase drives both the Panda and the FR3, and dangerous motion goals are refused before they reach the hardware.
+  problem: |
+    The group received a Franka FR3, and the existing code supported only the Panda. The two arms need different
+    libfranka versions (Panda ≤ 0.9.x, FR3 ≥ 0.10) and different control interfaces (Desk, FCI). The bigger risk is
+    the motion goal itself: one goal outside the joint limits drives the arm into its stop, and recovery is manual.
+  approach: |
+    - Build: the root Dockerfile switches the libfranka version with a build argument, and the FR3 gets its own image
+      tag, so the two build lines never interfere.
+    - msr-arm: robot names as parameters, stores kept per arm, a new FR3 bringup launch file; the FCI hand-shake
+      scripted.
+    - Three motion guards: refuse goals outside the joint limits; refuse goals with singular value σ < 0.06 (Cartesian,
+      sequence and planned-path goals); block retries that make no progress.
+  results: |
+    - The joint-limit guard is merged into msr-arm; the other two are in review. Fake-robot round trips 20/20 at
+      0.0008 rad error; a goal that once passed through σ = 0.0012 is now refused.
+    - First FR3 motion: joint 6 from 2.2953 to 1.5806 rad (41°), all joints within 0.010 rad of the ready pose.
+  contribution: |
+    The FR3 build line, the bring-up and FCI flow, the three guards and their tests.
+  challenges: |
+    - FR3 Desk 5.10.0 has no REST route for the brakes; they must be opened in the web UI and Execution mode entered
+      before FCI can start.
+    - Acceleration scaling did nothing. Measured: without joint_limits.yaml MoveIt uses a fixed acceleration, so only
+      velocity scaling works (85.5 s at 1% vs 2.99 s).
+    - The SRDF's extended pose lies outside the FR3's joint-4 range and once caused an incident that needed manual
+      recovery; since then every goal is checked against the limits and the Jacobian before it runs.

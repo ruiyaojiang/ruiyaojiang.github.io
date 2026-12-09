@@ -1,0 +1,59 @@
+{% extends "site/base.html" %}
+{% import "site/macros.html" as m with context %}
+{% block title %}{{ profile.name|t }} · {{ profile.headline|t }}{% endblock %}
+{% block description %}{{ profile.positioning|t }}{% endblock %}
+{% block preload %}{% if hero_m and hero_m.kind == 'gif' %}<link rel="preload" href="/{{ hero_m.src }}" as="image" fetchpriority="high" media="(prefers-reduced-motion: no-preference)">{% elif hero_m %}<link rel="preload" href="/{{ hero_m.poster }}" as="image" fetchpriority="high">{% endif %}{% endblock %}
+{% block head %}<script type="application/ld+json">{{ person_ld }}</script>{% endblock %}
+{% block main %}
+<section class="wrap hero">
+  <div class="hero-text">
+    <p class="eyebrow">{{ profile.headline|t }}</p>
+    <h1>{{ profile.name|t }}</h1>
+    <p class="lede">{{ profile.positioning|t }}</p>
+    <div class="hero-links">
+      <a class="btn primary" href="/assets/pdf/Ruiyao_Jiang_Portfolio_{{ 'ZH' if lang == 'zh' else 'EN' }}.pdf">{{ sui.cv }} <span aria-hidden="true">↓</span></a>
+      <a class="btn" href="{{ profile.links.github }}" rel="me">GitHub</a>
+      <a class="btn" href="{{ profile.links.linkedin }}" rel="me">LinkedIn</a>
+      <a class="btn" href="#" data-mail data-u="{{ profile.links.email_user }}" data-d="{{ profile.links.email_domain }}">Email</a>
+    </div>
+  </div>
+  {% if hero_m %}
+  {% set d = media_dims(hero_m) %}
+  <figure class="hero-media">
+    <a href="{{ prefix }}/projects/{{ hero_p.slug }}/" class="hero-frame" aria-label="{{ hero_p.text[lang].title }}">
+      {% if hero_m.kind == 'gif' %}{{ m.anim(hero_m, lazy=false) }}{% else %}<video muted loop playsinline preload="metadata" poster="/{{ hero_m.poster }}" data-autoplay aria-hidden="true" tabindex="-1"{% if d %} width="{{ d[0] }}" height="{{ d[1] }}"{% endif %}><source src="/{{ hero_m.src }}" type="video/mp4"></video>{% endif %}
+    </a>
+    <figcaption><a href="{{ prefix }}/projects/{{ hero_p.slug }}/">{{ hero_p.text[lang].title }}</a><span>{{ hero_m.caption|t }}</span></figcaption>
+  </figure>
+  {% endif %}
+  <div class="now"><span class="now-k"><i aria-hidden="true"></i>{{ sui.now }}</span><span>{{ profile.now|t }}</span></div>
+</section>
+
+<section class="wrap">{{ m.numbers(profile.highlights, 'six') }}</section>
+
+<section class="wrap">
+  <div class="sec-head"><h2>{{ sui.selected }}</h2><a href="{{ prefix }}/projects/">{{ sui.all_projects }} <span aria-hidden="true">→</span></a></div>
+  <div class="grid">
+    {% for p in featured %}{{ m.card(p, prefix, lang) }}{% endfor %}
+  </div>
+</section>
+
+<section class="wrap two-col home-lower">
+  <div>
+    <h2>{{ sui.news }}</h2>
+    <ul class="news">
+      {% for n in profile.news %}<li><span class="when">{{ n.when|dt }}</span><span>{{ n.text|t }}</span></li>{% endfor %}
+    </ul>
+  </div>
+  <div>
+    <h2>{{ ui.interests }}</h2>
+    <ul class="interests">{% for i in profile.interests %}<li>{{ i|t }}</li>{% endfor %}</ul>
+    <p class="more"><a href="{{ prefix }}/research/">{{ sui.research }} <span aria-hidden="true">→</span></a></p>
+  </div>
+</section>
+
+<section class="wrap">
+  <h2>{{ ui.competencies }}</h2>
+  <div class="comp grid3">{% for c in profile.competencies %}<div><b>{{ c.title|t }}</b><span>{{ c.body|t }}</span></div>{% endfor %}</div>
+</section>
+{% endblock %}

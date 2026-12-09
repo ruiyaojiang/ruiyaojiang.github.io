@@ -1,0 +1,103 @@
+name: {zh: Ruiyao Jiang, en: Ruiyao Jiang}
+headline:
+  zh: 机器人学习 · LLM 智能体 · 强化学习
+  en: Robot learning · LLM agents · Reinforcement learning
+positioning:
+  zh: >-
+    慕尼黑工业大学（TUM）机器人、认知与智能硕士在读；本科在巴黎综合理工读数学，在亚琛工业大学读计算机。
+    我的工作分两条互相支撑的线：一是用强化学习和蒸馏训练能从经验中学习的智能体（LLM 智能体和操作策略），
+    二是把它们接入真实系统，包括真机械臂、仿真栈和生产环境的 RAG 服务。这里的项目大多由我亲手实现、调试并跑通，从 SLURM 集群上的多节点强化学习训练，到实验室里的 Franka 机械臂。
+  en: >-
+    M.Sc. student in Robotics, Cognition, Intelligence at TUM, with bachelor's degrees in mathematics (École
+    polytechnique) and computer science (RWTH Aachen). My work runs on two lines that feed each other: training
+    agents that learn from experience with reinforcement learning and distillation (LLM agents and manipulation
+    policies), and connecting them to real systems, including a real robot arm, a simulation stack and a
+    production RAG service. Most of what is here I built and debugged hands-on, from multi-node RL training on
+    SLURM clusters to a Franka arm in the lab.
+interests:
+  - {zh: 智能体强化学习（GRPO、蒸馏、技能/记忆）, en: "Agentic RL (GRPO, distillation, skills and memory)"}
+  - {zh: 单目视觉下的机器人操作与 3D 世界模型, en: Monocular robot manipulation and 3D world models}
+  - {zh: 可复现的实验方法（预注册、配对对照、噪声底）, en: "Reproducible evaluation (preregistration, paired controls, noise floors)"}
+competencies:
+  - title: {zh: 智能体强化学习, en: Agentic RL}
+    body: {zh: "verl / GRPO / FSDP 多节点训练，师生蒸馏，SLURM 上 7 个并发作业的消融编排", en: "verl / GRPO / FSDP multi-node training, teacher-student distillation, ablations across 7 concurrent SLURM jobs"}
+  - title: {zh: 机器人系统, en: Robot systems}
+    body: {zh: "ROS 2、BehaviorTree.CPP、MoveIt、手眼标定、Franka Panda / FR3 真机上线与安全护栏", en: "ROS 2, BehaviorTree.CPP, MoveIt, hand-eye calibration, Franka Panda / FR3 bring-up and motion guards"}
+  - title: {zh: 仿真与视觉, en: Simulation and vision}
+    body: {zh: "MuJoCo / Gazebo / LIBERO，ArUco + PnP 位姿，3D 点跟踪与世界模型", en: "MuJoCo / Gazebo / LIBERO, ArUco + PnP pose, 3D point tracking and world models"}
+  - title: {zh: LLM 应用工程, en: LLM engineering}
+    body: {zh: "RAG 摄取与评测、知识抽取与向量检索、浏览器 / computer-use 智能体", en: "RAG ingestion and evals, knowledge extraction and vector retrieval, browser / computer-use agents"}
+  - title: {zh: 实验方法, en: Experimental method}
+    body: {zh: "预注册门槛、配对 bootstrap 置信区间、评测噪声底、自动化审计", en: "Preregistered gates, paired bootstrap CIs, eval noise floors, automated audits"}
+  - title: {zh: 数学基础, en: Mathematical base}
+    body: {zh: "数值优化、随机过程、统计；旋转与位姿的数值稳定（Shepperd 方法）", en: "Numerical optimisation, stochastic processes, statistics; numerically stable rotations (Shepperd's method)"}
+highlights:
+  - {value: "71.9%", label: {zh: ALFWorld 分布外通过率（SkillRL 复现）, en: ALFWorld OOD pass (SkillRL reproduction)}}
+  - {value: "0.789", label: {zh: 不检索技能的学生模型，超过老师 0.730, en: "skill-free student, above its teacher (0.730)"}}
+  - {value: "30/30", label: {zh: 真机 ArUco 重检测, en: ArUco re-detection on the real robot}}
+  - {value: "1327", label: {zh: 仿真栈通过的测试, en: tests passing in the simulation stack}}
+  - {value: "509→73 s", label: {zh: RAG 热重摄取（原为崩溃）, en: "RAG warm re-ingest (was a crash)"}}
+education:
+  - {when: "2025.10 – 2027.09", school: {zh: 慕尼黑工业大学（TUM）, en: Technical University of Munich (TUM)}, degree: {zh: 机器人、认知与智能 硕士（在读）, en: "M.Sc. Robotics, Cognition, Intelligence (ongoing)"}}
+  - {when: "2023.10 – 2025.10", school: {zh: 亚琛工业大学（RWTH Aachen）, en: RWTH Aachen University}, degree: {zh: 计算机科学 学士，1.7（德制，1.0 最佳）, en: "B.Sc. Computer Science, grade 1.7 (German scale, 1.0 best)"}}
+  - {when: "2018.09 – 2021.07", school: {zh: 巴黎综合理工学院（École polytechnique）, en: École polytechnique}, degree: {zh: 数学 学士，GPA 3.6/4.0, en: "B.Sc. Mathematics, GPA 3.6/4.0"}}
+experience:
+  - {when: "2026.06 – 2026.11", org: {zh: TUM 大学医院 MITI 研究组, en: "TUM University Hospital, MITI group"}, role: {zh: 机器人感知与操作助理, en: Robotic perception and manipulation assistant}}
+  - {when: "2026.03 –", org: {zh: TUM 指导研究, en: TUM guided research}, role: {zh: LLM 智能体的技能、记忆与强化学习, en: "Skills, memory and RL for LLM agents"}}
+  - {when: "2026.03 – 2026.07", org: {zh: TUM CSEE 实践课（工业合作方）, en: "TUM CSEE practical course (industry partner)"}, role: {zh: AI 后端与 DevOps 工程师, en: AI backend and DevOps engineer}}
+  - {when: "2025.03 – 2025.10", org: {zh: 弗劳恩霍夫生产技术研究所（IPT）, en: Fraunhofer IPT}, role: {zh: 强化学习研究实习, en: Reinforcement learning research intern}}
+  - {when: "2025.01 – 2025.05", org: {zh: RWTH 计算机系 i6, en: "RWTH Informatik i6"}, role: {zh: 语音识别与大模型助理, en: ASR and LLM assistant}}
+  - {when: "2024.04 – 2024.08", org: {zh: RWTH DSME ZuseLab, en: "RWTH DSME ZuseLab"}, role: {zh: 强化学习助理, en: Reinforcement learning assistant}}
+  - {when: "2022.03 – 2022.10", org: {zh: 星阵围棋（Golaxy）, en: "Golaxy (AI for Go)"}, role: {zh: NLP 工程师, en: NLP engineer}}
+languages: {zh: "中文（母语）· 英语（C1，雅思 7.5）· 德语（B2）· 法语（B2）· 西班牙语（A2）", en: "Chinese (native) · English (C1, IELTS 7.5) · German (B2) · French (B2) · Spanish (A2)"}
+links:
+  github: https://github.com/Xtraordinaire9911
+  linkedin: https://www.linkedin.com/in/ruiyao-jiang-polytechnique
+  email_user: ruiyao.jiang
+  email_domain: tum.de
+site_url: https://ruiyaojiang.github.io
+now:
+  zh: 机器人如何只靠一台相机和动手试探来理解物体（论文准备中）。
+  en: "How a robot can understand objects with a single camera by acting on them (manuscript in preparation)."
+news:
+  - {when: "2026.11", text: {zh: "完成第一阶段：在仿真中复现并分析一类“先预演、再动手”的机器人方法。", en: "Finished the first stage: reproduced and analysed a rehearse-then-act robot method in simulation."}}
+  - {when: "2026.10", text: {zh: "加入 TUM DI Lab，研究机器人如何只靠一台相机学会操作。", en: "Joined the TUM DI Lab to study how robots learn to manipulate from a single camera."}}
+  - {when: "2026.09", text: {zh: "Franka FR3 在组内上线，编写运动安全护栏（关节限位护栏已合入 msr-arm）。", en: "Brought up the Franka FR3 in the group; wrote motion guards (joint-limit guard merged into msr-arm)."}}
+  - {when: "2026.06", text: {zh: "加入 TUM 大学医院 MITI 组，负责机器人感知与操作。", en: "Joined the MITI group at TUM University Hospital for robot perception and manipulation."}}
+featured: [monocular-manipulation, msr-sim, aruco-grasp, computer-use-agent, knowledge-retrieval, go-joseki]
+research_intro:
+  zh: 我关心智能体怎样从自己的经验里学：语言智能体如何用技能和记忆，机器人如何在只有一台相机的情况下通过动手试探理解物体。
+  en: I am interested in how agents learn from their own experience, from language agents using skills and memory to robots that understand objects by acting on them with a single camera.
+in_preparation:
+  - title: {zh: "一台相机下、靠动手试探理解物体的机器人", en: "Robots that understand objects from one camera by acting on them"}
+    meta: {zh: "TUM DI Lab · 两人小组 · 论文准备中", en: "TUM DI Lab · team of two · manuscript in preparation"}
+    slug: monocular-manipulation
+method:
+  zh: |
+    - 先复现，再改动：任何新模块都要和复现出的基线做同实例配对比较。
+    - 在看数据之前写下判读规则；对照失败时撤回结论，不换说法。
+    - 先量出评测噪声底，再谈提升；检查点自动排序，不手挑。
+  en: |
+    - Reproduce first, then change one thing; every new module is compared with the reproduced baseline on the same instances.
+    - Write down the reading rule before looking at the data; when a control fails, withdraw the claim instead of rewording it.
+    - Measure the evaluation noise floor before claiming an improvement; rank checkpoints automatically.
+# Go and hobbies (About page). Every result below has a public source; keep it that way.
+go:
+  title: {zh: 围棋与业余爱好, en: Go and hobbies}
+  body:
+    zh: '围棋是我坚持最久的爱好：下了约 20 年，中国业余 5 段，欧洲 EGD 2 段（离 3 段只差 3 分），平时会在慕尼黑周边参加业余比赛。围棋也连着我的技术经历：我在星阵围棋（Golaxy）做过 NLP 工程师，业余时间用 KataGo 做了一个带局部评估的<a href="{prefix}/projects/go-joseki/">AI 定式库</a>。'
+    en: >-
+      Go is the hobby I have kept up longest: about 20 years of play, Chinese amateur 5-dan, and 2-dan on the European
+      EGD rating list, three points short of 3-dan. I play amateur tournaments around Munich. Go also runs through my
+      technical work: I was an NLP engineer at Golaxy, an AI-for-Go company, and in my spare time I built an
+      <a href="{prefix}/projects/go-joseki/">AI joseki library</a> with local KataGo evaluation.
+  records:
+    - {when: "TUM", event: {zh: "TU Go Cup", en: "TU Go Cup"}, result: {zh: "第 1 名（两届）", en: "1st (two editions)"}}
+    - {when: "2026.02", event: {zh: "Erding 围棋赛", en: "Go tournament in Erding"}, result: {zh: "第 4 名", en: "4th"}}
+    - {when: "2026.10", event: {zh: "慕尼黑 Bierseidel 围棋赛", en: "Munich Bierseidel Go tournament"}, result: {zh: "第 7 名（57 人）", en: "7th of 57"}}
+    - {when: "2025.07", event: {zh: "欧洲围棋大会 · 华沙", en: "European Go Congress · Warsaw"}, result: {zh: "Grabol 欧洲公开锦标赛 4-1", en: "4-1 in Grabol Open European Championship"}}
+  hobbies:
+    - {zh: 围棋, en: Go}
+    - {zh: 旅行, en: Travel}
+    - {zh: 徒步, en: Hiking}
+    - {zh: 羽毛球, en: Badminton}

@@ -1,0 +1,9 @@
+.venv/
+.superpowers/
+/site/
+/print/
+__pycache__/
+*.pyc
+lint_terms.txt
+.pytest_cache/
+private/

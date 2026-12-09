@@ -1,0 +1,3 @@
+# One term per line, case-insensitive. Copy to lint_terms.txt (gitignored) and fill in
+# client names, colleague names, phone digits and unpublished-method keywords.
+example-client-name

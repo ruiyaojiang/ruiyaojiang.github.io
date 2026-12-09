@@ -1,0 +1,78 @@
+slug: monocular-manipulation
+order: 30
+group: research
+period: "2026.10 – 2026.11"
+role: {zh: TUM DI Lab 两人小组；承担大部分工程实现, en: "TUM DI Lab, team of two; built most of the engineering"}
+stack: [PyTorch, MuJoCo, Robot learning, World models]
+card:
+  - {zh: 机器人只有一台相机，先在“脑子里”预演接下来的动作，再动手, en: "A robot with one camera rehearses the motion in its head before it moves"}
+  - {zh: 把一条前沿思路完整跑通，并找到真正卡住它的环节, en: "Took a recent idea end to end and found what really holds it back"}
+diagram:
+  - nodes:
+      - {t: {zh: 一张画面 + 一句指令, en: One image + one instruction}}
+      - {t: {zh: 预演接下来的运动, en: Rehearse the coming motion}, hot: true}
+      - {t: {zh: 据此决定动作, en: Decide the action from it}}
+      - {t: {zh: 在仿真里检验, en: Check it in simulation}}
+media:
+  - kind: gif
+    src: assets/media/monocular-manipulation/tracks_spatial.gif
+    poster: assets/media/monocular-manipulation/tracks_spatial.jpg
+    frames: [assets/media/monocular-manipulation/tracks_spatial_fs/f1.jpg, assets/media/monocular-manipulation/tracks_spatial_fs/f2.jpg, assets/media/monocular-manipulation/tracks_spatial_fs/f3.jpg, assets/media/monocular-manipulation/tracks_spatial_fs/f4.jpg, assets/media/monocular-manipulation/tracks_spatial_fs/f5.jpg]
+    wide: true
+    caption: {zh: 机器人眼中的“动作”：左边的彩色细线是手上各点接下来要走的路线，右边是只凭一台相机估计出的场景远近, en: "Motion as the robot sees it: the coloured trails on the left are where points on the hand are about to go; the right shows how near or far things are, estimated from a single camera"}
+  - kind: gif
+    src: assets/media/monocular-manipulation/tracks_object.gif
+    poster: assets/media/monocular-manipulation/tracks_object.jpg
+    frames: [assets/media/monocular-manipulation/tracks_object_fs/f1.jpg, assets/media/monocular-manipulation/tracks_object_fs/f2.jpg, assets/media/monocular-manipulation/tracks_object_fs/f3.jpg, assets/media/monocular-manipulation/tracks_object_fs/f4.jpg, assets/media/monocular-manipulation/tracks_object_fs/f5.jpg]
+    wide: true
+    caption: {zh: 换一类任务（把物体放进篮子），同一套流程照样能看出手该往哪里动, en: "A different kind of task (put an object into the basket): the same pipeline still shows where the hand should go"}
+links: []
+zh:
+  title: 一台相机下的机器人操作：先预演，再动手
+  tagline: 让机器人先想象手和物体接下来会怎么动，再据此决定怎么伸手；我们在仿真里把这条思路完整跑通，并找到了限制它的关键环节。
+  problem: |
+    人只看一眼就大致知道该怎么拿起一个杯子。机器人如果只有一台普通相机，看到的世界是“平”的，
+    也看不见物体内部的结构。近来有一类方法让机器人先在“脑子里”预演接下来的运动，再照着预演去做。
+    我们想弄清楚：这条思路在哪里管用，又在哪里会失灵。
+  approach: |
+    - 先把已发表的方法原样复现出来，当作可靠的起点。
+    - 之后每次只改动一个环节，看它单独带来的变化，而不是一次改很多东西。
+    - 把数据准备、训练和检验串成一条能反复运行的流水线，任何结果都能重新跑出来。
+  results: |
+    - 基础部分的复现结果与原论文基本一致。
+    - 找出并修好了数据和检验环节里两处很隐蔽的问题，它们会让结果看起来比实际差很多。
+    - 确认了拖累整体表现的主要是“预演”本身准不准，这成了我们后续研究的出发点。
+  contribution: |
+    两人小组中，我承担了大部分工程实现：数据流水线、实验管理、问题排查，以及对新模块的尝试。
+  challenges: |
+    - 有一处问题让三维数据像照镜子一样被左右翻转，单看画面几乎发现不了，最后从几何关系上找到了原因。
+    - 仿真里的“好结果”不能直接相信：先排除检验环节本身的错误，再看结论。
+  note: 基于这项工作的后续研究论文准备中，细节暂不公开。
+en:
+  title: "Robot manipulation from one camera: rehearse first, then act"
+  tagline: The robot first imagines how its hand and the objects will move, then decides how to reach; we ran this idea end to end in simulation and found the step that limits it.
+  problem: |
+    A person can glance at a cup and know roughly how to pick it up. A robot with a single ordinary camera sees a flat
+    picture and cannot see how an object is put together inside. A recent family of methods lets the robot first
+    rehearse the coming motion in its head and then follow that rehearsal. We wanted to know where this idea works
+    and where it breaks.
+  approach: |
+    - First reproduce the published method as it is, as a trustworthy starting point.
+    - Then change one part at a time and look at the difference it makes on its own, never several at once.
+    - Chain data preparation, training and checking into one pipeline that can be rerun, so every result can be
+      reproduced.
+  results: |
+    - The base reproduction matches the original paper closely.
+    - Found and fixed two well-hidden problems in the data and in the checking step, each of which made results look
+      much worse than they were.
+    - Showed that overall performance is held back mainly by how accurate the rehearsal itself is, which became the
+      starting point of our follow-up research.
+  contribution: |
+    In a team of two I built most of the engineering: the data pipeline, experiment management, debugging, and the
+    attempts at new modules.
+  challenges: |
+    - One problem flipped the 3D data like a mirror image. It was almost invisible in the pictures; the cause was
+      found from the geometry.
+    - A good number in simulation is not to be trusted straight away: rule out errors in the checking step first,
+      then read the result.
+  note: Follow-up research built on this work is in preparation; details are not public yet.

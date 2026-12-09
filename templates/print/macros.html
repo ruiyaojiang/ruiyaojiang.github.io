@@ -1,0 +1,39 @@
+{% macro diagram(rows) %}
+<div class="diagram">
+  {% for row in rows %}
+  <div class="d-row">
+    {% for n in row.nodes %}
+      <div class="d-node{{ ' hot' if n.hot }}"><div class="d-t">{{ n.t|t }}</div>{% if n.s %}<div class="d-s">{{ n.s|t }}</div>{% endif %}</div>
+      {% if not loop.last %}<div class="d-arrow">→</div>{% endif %}
+    {% endfor %}
+  </div>
+  {% if row.down %}<div class="d-down"><span class="d-down-arrow">↓</span><span>{{ row.down|t }}</span></div>{% endif %}
+  {% endfor %}
+</div>
+{% endmacro %}
+
+{# One printed figure. f comes from render.print_media; f.idx is the item's index in p.media,
+   the same index the website uses for its #m-<i> anchors. #}
+{% macro figure(p, f) %}
+{% set mm = f.m %}
+<figure class="fig{{ ' side' if f.side }}{{ ' private' if not mm.web }}" id="m-{{ p.slug }}-{{ f.idx }}"{% if not f.side %} style="width: {{ f.w }}mm"{% endif %}>
+  <div class="vis" style="width: {{ f.w }}mm">
+    {% if f.pic %}<img class="pic" src="{{ asset_root }}{{ f.pic }}" style="height: {{ f.h }}mm" alt="">{% endif %}
+    {% if f.strip %}<div class="strip" style="grid-template-columns: repeat({{ f.s.n }}, 1fr)">
+      {% for fr in f.s.frames %}<img src="{{ asset_root }}{{ fr }}" style="height: {{ f.s.h }}mm" alt="">{% endfor %}
+    </div>{% endif %}
+  </div>
+  <figcaption>
+    {% if not mm.web %}<span class="pnote">{{ x.pdf_only }}</span>{% endif %}
+    {{ mm.caption|t }}
+    {% if f.video and mm.web %}<a class="play" href="{{ page_url(p.slug) }}#m-{{ f.idx }}">▶ {{ ui.play }}</a>{% endif %}
+  </figcaption>
+</figure>
+{% endmacro %}
+
+{% macro chart(c) %}
+<figure class="chart{{ ' side' if c.side }}"{% if not c.side %} style="width: {{ c.w }}mm"{% endif %}>
+  <div class="svgbox" style="width: {{ c.w }}mm">{{ svg(c.name) }}</div>
+  <figcaption>{{ c.caption|t }}</figcaption>
+</figure>
+{% endmacro %}

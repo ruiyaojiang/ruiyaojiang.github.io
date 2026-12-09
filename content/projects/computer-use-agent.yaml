@@ -1,0 +1,81 @@
+slug: computer-use-agent
+order: 70
+group: agents
+period: "2026.04 – 2026.09"
+role: {zh: 三人小组；最大贡献者（137/244 次提交），负责感知 → 动作核心, en: "Team of three; largest contributor (137 of 244 commits), owner of the perception-to-action core"}
+stack: [Python, Playwright, W3C WoT, VLM, Set-of-Marks, MiniWoB++, Docker, CI]
+metrics:
+  - {value: "DOM-first", label: {zh: 结构化路径优先，视觉只做后备, en: structured path first; vision only as fallback}}
+  - {value: "< 50 ms", label: {zh: System-1 反射路径预算, en: System-1 reflex budget}}
+  - {value: "11/11", label: {zh: VLM 观察器发现 DOM 出错，误报 0/8, en: "DOM errors caught by the VLM observer, 0/8 false alarms"}}
+  - {value: "4/4 vs 1/4", label: {zh: LLM 路径 vs 规则路径（演示任务）, en: "LLM path vs rules (demo tasks)"}}
+diagram:
+  - nodes:
+      - {t: {zh: 页面 / 设备, en: Page / device}, s: {zh: HTML、W3C Thing Description、截图, en: "HTML, W3C Thing Description, screenshot"}}
+      - {t: {zh: 页面可供性模型, en: Page affordance model}, s: {zh: 稳定性排序的 CSS 选择器 + 置信度, en: stability-ranked CSS selectors + confidence}, hot: true}
+      - {t: {zh: 成本感知路由, en: Cost-aware router}, s: {zh: 按置信度、历史成功率、延迟预算选路, en: "by confidence, success history, latency budget"}, hot: true}
+      - {t: {zh: 执行器, en: Executors}, s: {zh: Playwright DOM / httpx WoT / 视觉 SoM, en: Playwright DOM / httpx WoT / visual SoM}}
+    down: {zh: τ = 0.9 置信门：低于阈值才升级到 VLM（System-2）；失败走重试 → 换路 → 回滚 → 人工, en: "τ = 0.9 confidence gate: escalate to the VLM (System-2) only below it; failures go retry → reroute → rollback → human"}
+media:
+  - kind: gif
+    src: assets/media/computer-use-agent/llm_vs_rules.gif
+    poster: assets/media/computer-use-agent/llm_vs_rules.jpg
+    frames: [assets/media/computer-use-agent/llm_vs_rules_fs/f1.jpg, assets/media/computer-use-agent/llm_vs_rules_fs/f2.jpg, assets/media/computer-use-agent/llm_vs_rules_fs/f3.jpg, assets/media/computer-use-agent/llm_vs_rules_fs/f4.jpg, assets/media/computer-use-agent/llm_vs_rules_fs/f5.jpg]
+    wide: true
+    caption: {zh: 同一个自然语言请求，规则路径失败、模型路径完成（2 倍速）, en: "Same natural-language request: the rules path fails, the model path completes (2× speed)"}
+  - kind: image
+    src: assets/media/computer-use-agent/summary.jpg
+    caption: {zh: 演示汇总：模拟商城页面与规则 vs LLM 对比面板, en: "Demo summary: mock shop page next to the rules-vs-LLM panel"}
+links:
+  - {label: GitHub, url: "https://github.com/Xtraordinaire9911/modular-action-system"}
+zh:
+  title: Computer-use 智能体的感知 → 动作核心
+  tagline: 先读 DOM，没把握时才看截图；同一个可供性对象既是感知输出，也是执行参数。
+  problem: |
+    主流 computer-use 智能体（OmniParser、UFO2 一类）每一步都先截图再做视觉推理，单步 200–800 ms，点错了也察觉不到。
+    可网页和智能设备本来就有结构化描述（DOM、W3C WoT Thing Description）。问题是：能否让结构化路径做主路，视觉只做后备？
+  approach: |
+    - 双过程架构：System-1 是确定性的 DOM 路径，System-2 是 VLM 后备，只在置信门（τ = 0.9）触发时调用。
+    - 把原始 HTML 转成页面可供性模型：每个可操作元素对应一组按稳定性排序的 CSS 选择器和一个置信度，选择器既是感知结果，也是执行参数。
+    - 统一的执行器契约（Playwright DOM、httpx WoT、Set-of-Marks 视觉），带 grounding 缓存和 < 50 ms 预算跟踪；
+      成本感知路由按置信度、历史成功率和延迟预算在三条路径之间选择。
+    - 从单一智能房间环境扩展到 MiniWoB++ 和三个自建的 WebArena 风格模拟环境（电商、邮件、论坛），并给出跨环境泛化表。
+  results: |
+    - 11 次 DOM 出错的试验，VLM 观察器全部发现；8 次正常试验中 0 次误报。
+    - 演示任务上 LLM 路径 4/4，规则路径 1/4；115 个测试通过。
+    - 所有证据来自模拟环境、MiniWoB++ 和固定测试夹具，不对开放网页做任何声明。
+  contribution: |
+    按模块提交数计：感知 83%、可供性模型 90%、后端路由 86%、执行器 64%；另有 MiniWoB++ 适配器和三个模拟环境。
+  challenges: |
+    - 页面一重渲染、id 一变，选择器就失效；候选选择器按稳定性排序，可见框在实时浏览器里测量。
+    - 每个回合使用隔离的浏览器会话，任务之间不会泄漏状态。
+    - 观察器看不到证据时如实报告“看不到”，不编造结果。
+en:
+  title: Perception-to-action core of a computer-use agent
+  tagline: Read the DOM first and look at the screenshot only when unsure; one affordance object is both the perception output and the action input.
+  problem: |
+    Mainstream computer-use agents (OmniParser, UFO2 and the like) take a screenshot and run vision at every step,
+    costing 200–800 ms per step, and they do not notice when they click the wrong thing. Yet web pages and smart
+    devices already describe themselves (DOM, W3C WoT Thing Descriptions). Question: can the structured path be the
+    main road, with vision only as a fallback?
+  approach: |
+    - Dual-process architecture: System-1 is a deterministic DOM path; System-2 is a VLM fallback called only when a
+      confidence gate (τ = 0.9) fires.
+    - Raw HTML becomes a page affordance model: each actionable element gets stability-ranked CSS selectors and a
+      confidence score, so a selector is both the perception result and the action argument.
+    - One executor contract (Playwright DOM, httpx WoT, Set-of-Marks vision) with a grounding cache and < 50 ms budget
+      tracking; a cost-aware router picks among the three paths by confidence, success history and latency budget.
+    - Extended from one smart-room environment to MiniWoB++ and three self-built WebArena-style mock environments
+      (shop, email, forum), with a cross-environment generalisation table.
+  results: |
+    - The VLM observer caught all 11 DOM-wrong trials, with 0 false alarms in 8 clean ones.
+    - LLM path 4/4 vs rules 1/4 on the demo tasks; 115 passing tests.
+    - All evidence comes from mocks, MiniWoB++ and fixtures; no claims about the open web.
+  contribution: |
+    Share of commits per module: perception 83%, affordance model 90%, backend router 86%, executors 64%; plus the
+    MiniWoB++ adapters and the three mock environments.
+  challenges: |
+    - Pages re-render and ids change, which breaks selectors; candidates are ranked by stability, and visual boxes are
+      measured in the live browser.
+    - Each episode gets an isolated browser session, so no state leaks between tasks.
+    - When the observer cannot see the evidence, it says so and does not invent a result.

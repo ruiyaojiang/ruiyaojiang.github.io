@@ -1,0 +1,76 @@
+slug: rag-ingestion
+order: 80
+group: agents
+period: "2026.03 – 2026.07"
+role: {zh: 11 人团队；负责 RAG 摄取服务与评测框架, en: "Team of 11; owner of the RAG ingestion service and the eval harness"}
+stack: [FastAPI, docling, pgvector, Azure OpenAI, PostgreSQL, Redis, Docker, pytest, asyncio]
+metrics:
+  - {value: "509→73 s", label: {zh: 热重摄取（原为崩溃且 0 个 chunk）, en: "warm re-ingest (was a crash with 0 chunks)"}}
+  - {value: "16.7 GB", label: {zh: 曾返回 HTTP 500 的文件夹现在可摄取, en: folder that used to return HTTP 500 now ingests}}
+  - {value: "~5 GB flat", label: {zh: 228+ 文件时内存保持平稳（原约 100 个即 OOM）, en: "RSS flat past 228 files (OOM at ~100 before)"}}
+  - {value: "60+", label: {zh: 真值评测用例，5 个维度, en: "ground-truth eval cases across 5 dimensions"}}
+diagram:
+  - nodes:
+      - {t: {zh: 文件存储（SFTP）, en: File store (SFTP)}, s: {zh: 约 20 年的项目文档, en: about 20 years of project documents}}
+      - {t: {zh: 有界流式批次, en: Bounded streaming batches}, s: {zh: 按大小和数量切批，不再先全下载, en: "split by size and count, no download-everything"}, hot: true}
+      - {t: {zh: docling 转换, en: docling conversion}, s: {zh: 每批后 malloc_trim(0) 释放内存 arena, en: malloc_trim(0) releases arenas after each batch}, hot: true}
+      - {t: {zh: 嵌入 + pgvector, en: Embeddings + pgvector}, s: {zh: 以稳定的存储相对路径为身份，幂等写入, en: "keyed on stable storage-relative paths, idempotent inserts"}}
+    down: {zh: 评测框架：真值问答、引用质量、扫描图纸 OCR、无法回答时的拒答, en: "eval harness: ground-truth QA, citation quality, OCR of scanned drawings, abstaining on unanswerable questions"}
+charts:
+  - {name: rag_concurrency, caption: {zh: 批内并发实验：4 路最快，8 路反而更慢，瓶颈在 CPU 而不在 IO, en: "Within-batch concurrency: 4-way is fastest and 8-way is slower, so the workload is CPU-bound, not IO-bound"}}
+media: []
+links:
+  - {label: GitHub, url: "https://github.com/Xtraordinaire9911/agentic_rag_on_large_filesystem"}
+zh:
+  title: 文档智能平台的 RAG 摄取服务与评测框架
+  tagline: 面向一家建筑事务所约 20 年项目文档的 GDPR 合规 RAG：把一条一上规模就崩溃的摄取管线改成可扩展、可度量的服务。
+  problem: |
+    TUM CSEE 实践课（工业合作方，录取率约 6%）为一家建筑事务所开发德语 RAG 助手。原有摄取服务先下载全部文件再统一嵌入：
+    单请求上限 200 MB，大文件夹直接返回 HTTP 500，重复摄取会因唯一键冲突崩溃，规模一大就被 OOM 杀掉。
+  approach: |
+    - 端到端实现摄取服务：FastAPI、SFTP、docling 多格式转换、Azure OpenAI 嵌入、pgvector。
+    - 改成按大小和数量双重限定的流式批次，去掉 200 MB 上限，为 TB 级数据做准备。
+    - 文档身份从临时路径改为稳定的存储相对路径，写入幂等。
+    - 内存：查明 RSS 持续增长来自原生 Torch / docling 堆中不归还的 glibc malloc arena，而非 Python 泄漏；
+      每批结束后用 ctypes 调用 malloc_trim(0)，另加 psutil 的 90% RSS 中止保护。
+  results: |
+    - 16.7 GB 的文件夹原来返回 HTTP 500，现在可以完整摄取。
+    - 热重摄取原来 509 s 后崩溃、0 个 chunk，现在 73 s 完成、生成 167 个 chunk，约快 7 倍，零错误。
+    - 处理到 228 个以上文件时内存仍稳定在约 5 GB（原来约 100 个文件就被 OOM 杀掉）。
+  contribution: |
+    83 次提交（11 人中第 3 多），3 个已合并的 PR：摄取服务、内存护栏、评测框架（60+ 真值用例、引用质量、OCR 评测）、
+    JWT/argon2 认证和德英提示词路由；另写了 3 份架构决策记录（ADR）和可复现的 A/B 基准脚本。
+  challenges: |
+    - 设计分歧用数据解决：每个设计决定都配一组 A/B 基准，与资深开发者有争议时也是如此。
+    - 并发上限：4 路 44 s、顺序执行 57 s、8 路 85 s。负载受 CPU 限制，盲目加并发只会更慢。
+  note: 合作方名称和代码不公开；公开仓库是匿名化的贡献记录，外加一个无外部依赖的演示（54 个测试）。
+en:
+  title: RAG ingestion service and eval harness for a document-intelligence platform
+  tagline: "GDPR-compliant RAG over about twenty years of an architecture firm's project documents: an ingestion pipeline that crashed at scale, rebuilt into a service that scales and is measured."
+  problem: |
+    In the TUM CSEE practical course (industry partner, ~6% acceptance) we built a German-language RAG assistant for
+    an architecture firm. The original ingestion downloaded everything first and embedded afterwards: a 200 MB request
+    cap, HTTP 500 on large folders, crashes on re-ingest from unique-key conflicts, and OOM kills at scale.
+  approach: |
+    - Implemented the ingestion service end to end: FastAPI, SFTP, docling multi-format conversion, Azure OpenAI
+      embeddings, pgvector.
+    - Rebuilt it around streaming batches bounded by size and count, removing the 200 MB cap and preparing for TB
+      scale.
+    - Re-keyed document identity from temporary paths to stable storage-relative paths, with idempotent inserts.
+    - Memory: traced the RSS growth to glibc malloc arenas that the native Torch / docling heap never released (not
+      a Python leak); ctypes malloc_trim(0) after each batch, plus a psutil 90%-RSS abort guard.
+  results: |
+    - A 16.7 GB folder that used to return HTTP 500 now ingests cleanly.
+    - Warm re-ingest went from a crash after 509 s with 0 chunks to 73 s and 167 chunks, about 7× faster with zero
+      errors.
+    - RSS stays flat at about 5 GB past 228 files (killed at about 100 files before).
+  contribution: |
+    83 commits (3rd of 11), 3 merged PRs: the ingestion service, memory guards, the eval harness (60+ ground-truth
+    cases, citation quality, OCR evaluation), JWT/argon2 auth and DE/EN prompt routing; also 3 architecture decision
+    records and reproducible A/B benchmark scripts.
+  challenges: |
+    - Design disagreements were settled with data: every design decision came with an A/B benchmark, including in
+      debates with senior developers.
+    - Concurrency ceiling: 4-way 44 s, sequential 57 s, 8-way 85 s. The workload is CPU-bound, so adding concurrency
+      blindly only makes it slower.
+  note: The partner's name and code are not public; the public repository is an anonymised contribution record plus a dependency-free demo (54 tests).

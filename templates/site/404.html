@@ -1,0 +1,16 @@
+{% extends "site/base.html" %}
+{% block title %}{{ sui.not_found|default('Page not found') }} · {{ profile.name|t }}{% endblock %}
+{% block description %}{{ sui.not_found|default('Page not found') }}{% endblock %}
+{% block image %}{% endblock %}
+{% block main %}
+<section class="wrap page-head narrow nf">
+  <p class="eyebrow mono">404</p>
+  <h1>{{ sui.not_found|default('Page not found') }}</h1>
+  <p class="lede">{{ sui.not_found_body|default('This page does not exist or has moved.') }}</p>
+  <div class="hero-links">
+    <a class="btn primary" href="/">{{ profile.name|t }}</a>
+    <a class="btn" href="/projects/">{{ sui.projects }}</a>
+    <a class="btn" href="/zh/" hreflang="zh-CN" lang="zh-CN">{{ sui.lang_other }}</a>
+  </div>
+</section>
+{% endblock %}

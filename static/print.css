@@ -1,0 +1,211 @@
+/* Print layout for the A4 portfolio. One ink, one accent, quiet greys; numbers in mono.
+   Chrome prints this with --no-pdf-header-footer; the footer uses @page margin boxes, and each
+   section's named page (set in the template) puts the section's name into the footer.
+   Side margins must match SIDE_MARGIN in portfolio/render.py, which sizes figures in mm. */
+@font-face { font-family: "Inter"; src: url("../assets/fonts/InterVariable.woff2") format("woff2"); font-weight: 100 900; }
+@font-face { font-family: "JBM"; src: url("../assets/fonts/JetBrainsMono-Regular.woff2") format("woff2"); font-weight: 400; }
+@font-face { font-family: "JBM"; src: url("../assets/fonts/JetBrainsMono-Medium.woff2") format("woff2"); font-weight: 500 700; }
+
+:root {
+  --ink: #14161b; --ink2: #43474f; --muted: #80848d; --line: #e2e4e9; --soft: #f3f4f6;
+  --accent: #2a5bd7; --accent-soft: #edf2fd; --accent-line: #cdd9f5; --warm: #c2551f;
+  --sans: "Inter", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  --mono: "JBM", "JetBrains Mono", Consolas, monospace;
+}
+@page { size: A4; margin: 13mm 14mm 15mm 14mm;
+  @bottom-left { content: "Ruiyao Jiang · Portfolio"; font: 7pt "Inter", "Noto Sans SC", sans-serif; color: #9a9ea6;
+    vertical-align: middle; }
+  @bottom-right { content: "Ruiyao Jiang   " counter(page); font: 7pt "JBM", "Inter", monospace; color: #9a9ea6;
+    vertical-align: middle; } }
+@page :first { margin: 0; @bottom-left { content: none; } @bottom-right { content: none; } }
+
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { margin: 0; font-family: var(--sans); font-size: 8.9pt; line-height: 1.5; color: var(--ink);
+  font-feature-settings: "ss01", "cv11"; text-rendering: optimizeLegibility; }
+body.lang-zh { font-size: 9pt; line-height: 1.68; letter-spacing: .012em; }
+a { color: var(--accent); text-decoration: none; }
+p { margin: 0 0 5pt; }
+ul, ol { margin: 0 0 5pt; padding-left: 1.15em; }
+li { margin-bottom: 2.2pt; }
+li::marker { color: var(--muted); }
+strong { font-weight: 640; }
+.lang-zh strong { font-weight: 700; }
+code { font-family: var(--mono); font-size: .88em; background: var(--soft); padding: 0 3px; border-radius: 3px; }
+h2, h3, h4 { break-after: avoid-page; }
+p, li { orphans: 2; widows: 2; }
+
+.page { break-before: page; }
+.eyebrow { font-size: 7.6pt; letter-spacing: .2em; text-transform: uppercase; color: var(--accent); font-weight: 600; }
+
+/* ---------------------------------------------------------------- cover */
+.cover { height: 297mm; padding: 24mm 18mm 15mm; display: flex; flex-direction: column; gap: 9mm;
+  background: #0d0f14; color: #eef0f4; position: relative; overflow: hidden; }
+.cover .eyebrow { color: #8fb0ff; display: flex; align-items: center; }
+.cover .eyebrow::before { content: ""; width: 9mm; height: 1.2pt; background: var(--accent); margin-right: 3mm; }
+.cover .eyebrow .dot { margin: 0 .7em; color: #4d5a77; }
+.cover-name { font-family: var(--sans); font-weight: 760; font-size: 44pt; line-height: 1.02; letter-spacing: -.028em; margin: 7mm 0 3.5mm; }
+.cover-headline { font-size: 12.5pt; color: #aeb7c6; font-weight: 500; letter-spacing: .005em; }
+.cover-lede { margin: 7mm 0 0; max-width: 152mm; font-size: 9.8pt; line-height: 1.75; color: #cfd4dc;
+  padding-left: 4mm; border-left: 1.2pt solid #2c3648; }
+.lang-zh .cover-lede { font-size: 10pt; line-height: 1.9; letter-spacing: .02em; }
+.cover-mosaic { flex: 1; display: grid; grid-template-columns: 1fr 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 2.5mm; min-height: 0; }
+.mz { margin: 0; overflow: hidden; border-radius: 2mm; background: #1b1e26; }
+.mz img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mz-a { grid-row: span 2; }
+.mz-d { grid-column: span 2; }
+.cover-bar { display: flex; align-items: center; justify-content: space-between; }
+.cover-foot { display: grid; grid-template-columns: auto 1fr; grid-auto-flow: column; grid-template-rows: auto auto;
+  gap: 2mm 10mm; font-size: 8.4pt; padding-top: 5mm; border-top: .6pt solid #262c38; align-items: center; }
+.cover-foot .k { display: inline-block; width: 19mm; color: #6f7888; text-transform: uppercase; font-size: 6.6pt; letter-spacing: .14em; }
+.cover-foot > div { white-space: nowrap; }
+.cover-foot a { color: #e6e9ef; }
+.cover-toc { font-size: 7.4pt; font-weight: 600; letter-spacing: .14em; text-transform: uppercase;
+  color: #8fb0ff; border: .8pt solid #34425f; border-radius: 10mm; padding: 1.6mm 4mm; white-space: nowrap; }
+
+/* ---------------------------------------------------------------- shared blocks */
+.section-title { font-size: 21pt; font-weight: 720; letter-spacing: -.015em; margin: 0 0 6mm; padding-bottom: 3mm;
+  border-bottom: 1.4pt solid var(--ink); }
+.sub { font-size: 7.6pt; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); font-weight: 650; margin: 6mm 0 2.5mm; }
+.lang-zh .sub { letter-spacing: .1em; font-size: 8.2pt; }
+.tiles { display: grid; gap: 2.4mm; margin: 0 0 4.5mm; break-inside: avoid; }
+.tiles.six { grid-template-columns: repeat(3, 1fr); }
+.tiles.six > .tile:last-child:nth-child(5) { grid-column: span 2; }
+.tiles.four { grid-template-columns: repeat(4, 1fr); }
+.tiles.four.n2 { grid-template-columns: repeat(4, 1fr); }
+.tiles.four.n3 { grid-template-columns: repeat(3, 1fr); }
+.tile { border: .75pt solid var(--line); border-top: 1.6pt solid var(--accent); border-radius: 0 0 2mm 2mm;
+  padding: 2.4mm 3.2mm 2.6mm; background: #fff; break-inside: avoid; }
+.tile-v { font-family: var(--mono); font-weight: 500; font-size: 13.5pt; letter-spacing: -.03em; color: var(--ink); line-height: 1.15; }
+.tile-l { font-size: 7.3pt; color: var(--ink2); margin-top: 1mm; line-height: 1.38; }
+.lang-zh .tile-l { font-size: 7.5pt; line-height: 1.5; }
+.comp-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.4mm; }
+.comp { background: var(--soft); border-radius: 2mm; padding: 3mm 3.4mm; break-inside: avoid; }
+.comp-t { font-weight: 650; font-size: 9pt; margin-bottom: 1mm; }
+.comp-b { font-size: 7.9pt; color: var(--ink2); line-height: 1.5; }
+.lang-zh .comp-b { line-height: 1.65; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 8mm; }
+.timeline { list-style: none; padding: 0; margin: 0; border-left: 1pt solid var(--line); }
+.timeline li { position: relative; padding: 0 0 3mm 5mm; display: grid; grid-template-columns: 1fr; break-inside: avoid; }
+.timeline li::before { content: ""; position: absolute; left: -2.2pt; top: 3.6pt; width: 3.4pt; height: 3.4pt; border-radius: 50%; background: var(--accent); }
+.timeline .when { font-family: var(--mono); font-size: 7.2pt; color: var(--muted); }
+.timeline b { font-weight: 620; font-size: 9pt; }
+.timeline .what { font-size: 8.1pt; color: var(--ink2); }
+.plain { padding-left: 1em; font-size: 8.5pt; }
+.small { font-size: 8.3pt; color: var(--ink2); }
+
+/* ---------------------------------------------------------------- contents */
+.toc-front { display: grid; grid-template-columns: 1fr 12mm; align-items: baseline; font-size: 9pt; font-weight: 600;
+  color: var(--ink); padding: 0 0 2mm; margin-bottom: 4mm; border-bottom: .75pt solid var(--line); }
+.toc-group { margin-bottom: 3mm; }
+.toc-gname { font-size: 7.6pt; letter-spacing: .16em; text-transform: uppercase; color: var(--accent); font-weight: 650;
+  margin-bottom: 1mm; }
+.lang-zh .toc-gname { letter-spacing: .1em; font-size: 8.2pt; }
+.toc-item { display: grid; grid-template-columns: 10mm 1fr 27mm 10mm; align-items: baseline; gap: 3mm; padding: 1.5mm 0;
+  border-bottom: .75pt solid var(--line); color: var(--ink); break-inside: avoid; }
+.toc-n { font-family: var(--mono); font-size: 10.5pt; color: var(--accent); }
+.toc-title { display: block; font-weight: 650; font-size: 9.6pt; line-height: 1.32; }
+.toc-tag { display: block; font-size: 7.4pt; line-height: 1.4; color: var(--ink2); margin-top: .4mm; }
+.lang-zh .toc-tag { line-height: 1.55; }
+.toc-meta { font-family: var(--mono); font-size: 7.2pt; color: var(--muted); text-align: right; }
+.toc-pg { font-family: var(--mono); font-size: 10pt; font-weight: 500; color: var(--ink); text-align: right; }
+
+/* ---------------------------------------------------------------- project header */
+.p-head { margin-bottom: 4mm; }
+.p-eyebrow { display: flex; align-items: center; gap: 2.6mm; font-size: 7.4pt; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--accent); font-weight: 650; }
+.lang-zh .p-eyebrow { letter-spacing: .08em; font-size: 7.8pt; }
+.p-num { font-family: var(--mono); font-size: 8.6pt; color: #fff; background: var(--accent); border-radius: 1.2mm;
+  padding: .3mm 1.7mm; letter-spacing: 0; }
+.badge { font-size: 6.9pt; letter-spacing: .03em; text-transform: none; color: var(--warm); border: .75pt solid #efc7b3;
+  background: #fdf3ee; border-radius: 10mm; padding: .2mm 2.2mm; }
+.back { margin-left: auto; font-size: 7.2pt; text-transform: none; letter-spacing: 0; color: var(--muted); font-weight: 500;
+  border: .75pt solid var(--line); border-radius: 10mm; padding: .3mm 2.4mm; }
+.p-title { font-size: 17.5pt; line-height: 1.22; letter-spacing: -.016em; margin: 2.6mm 0 1.4mm; font-weight: 730; }
+.lang-zh .p-title { letter-spacing: .005em; line-height: 1.32; font-weight: 700; }
+.p-tagline { font-size: 9.8pt; line-height: 1.45; color: var(--ink2); margin: 0 0 2.4mm; max-width: 165mm; }
+.lang-zh .p-tagline { line-height: 1.6; }
+.p-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 1mm 4.5mm; font-size: 7.7pt; color: var(--muted); margin-bottom: 2.2mm; }
+.p-meta .when { font-family: var(--mono); color: var(--ink2); }
+.chips { display: flex; flex-wrap: wrap; gap: 1.1mm; }
+.chip { font-family: var(--mono); font-size: 6.6pt; color: var(--ink2); background: var(--soft); border-radius: 1mm; padding: .4mm 1.6mm; }
+
+/* ---------------------------------------------------------------- project body */
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; margin-bottom: 1mm; }
+.col > .blk + .blk { margin-top: 3mm; }
+.blk { break-inside: avoid-page; }
+.cols .blk { break-inside: auto; }      /* long problem / approach text may continue on the next page */
+.blk h4 { font-size: 7.4pt; letter-spacing: .15em; text-transform: uppercase; color: var(--muted); font-weight: 650;
+  margin: 1.6mm 0 1.6mm; padding-bottom: 1mm; border-bottom: .75pt solid var(--line); }
+.lang-zh .blk h4 { letter-spacing: .08em; font-size: 8pt; }
+.blk ul { padding-left: 1.05em; }
+.blk > :last-child, .blk li:last-child, .r-text > :last-child { margin-bottom: 0; }
+
+.results { background: var(--accent-soft); border-radius: 2mm; padding: 1.2mm 4mm 3mm; margin: 2mm 0 4mm;
+  border-left: 1.6pt solid var(--accent); break-inside: avoid; }
+.results h4 { font-size: 7.4pt; letter-spacing: .15em; text-transform: uppercase; color: var(--accent); font-weight: 650;
+  margin: 1.6mm 0 1.6mm; padding-bottom: 1mm; border-bottom: .75pt solid var(--accent-line); }
+.lang-zh .results h4 { letter-spacing: .08em; font-size: 8pt; }
+.results.with-chart { display: grid; grid-template-columns: 1fr auto; gap: 5mm; align-items: start; }
+.results .chart { margin: 2mm 0 0; background: #fff; border-radius: 1.6mm; padding: 2mm 2.4mm 1.6mm; }
+
+.hard { margin: 0 0 4mm; }
+.hard-body.cols2 { column-count: 2; column-gap: 6mm; }
+.hard-body ul { margin: 0; }
+.hard-body li { break-inside: avoid; }
+.hard-body p { break-inside: avoid; }
+
+.note { font-size: 7.5pt; color: var(--muted); border-left: 1.6pt solid var(--line); padding-left: 3mm; margin: 1mm 0 0; break-inside: avoid; }
+
+/* diagram */
+.diagram { margin: 2mm 0 3mm; padding: 2.8mm 3mm; border: .75pt solid var(--line); border-radius: 2mm; background: #fafbfc; break-inside: avoid; }
+.d-row { display: flex; align-items: stretch; gap: 1.4mm; }
+.d-node { flex: 1 1 0; min-width: 0; background: #fff; border: .75pt solid #d5d9e1; border-radius: 1.6mm; padding: 1.7mm 2.2mm; }
+.d-node.hot { border-color: var(--accent); box-shadow: inset 0 0 0 .6pt var(--accent); background: var(--accent-soft); }
+.d-t { font-weight: 650; font-size: 7.9pt; line-height: 1.28; overflow-wrap: anywhere; }
+.d-s { font-size: 6.8pt; color: var(--ink2); margin-top: .6mm; line-height: 1.38; overflow-wrap: anywhere; }
+.lang-zh .d-s { line-height: 1.5; }
+.d-arrow { align-self: center; color: var(--muted); font-size: 9pt; }
+.d-down { display: flex; align-items: baseline; gap: 2mm; font-size: 7.1pt; color: var(--ink2); margin: 1.4mm 0 1.4mm 2mm; }
+.d-down-arrow { color: var(--accent); font-size: 9pt; }
+
+/* charts: drawn at their natural size (sizes come from render.py), so chart fonts stay as designed */
+.crow { display: flex; gap: 6mm; margin: 0 0 4mm; break-inside: avoid; }
+.chart { margin: 0; break-inside: avoid; }
+.chart.side { display: grid; grid-template-columns: auto 1fr; gap: 6mm; align-items: end; width: 100%; }
+.svgbox svg { width: 100%; height: auto; display: block; }
+figcaption { font-size: 7.2pt; color: var(--ink2); margin-top: 1.4mm; line-height: 1.45; }
+.lang-zh figcaption { font-size: 7.4pt; line-height: 1.6; }
+.side > figcaption { margin: 0 0 1mm; padding-top: 2mm; border-top: .75pt solid var(--line); }
+
+/* figures: rows of equal picture height, widths in mm from render.py */
+.frow { display: flex; gap: 4mm; margin: 0 0 4mm; align-items: flex-start; break-inside: avoid; }
+.frow.hero { margin-bottom: 4.5mm; }
+.fig { margin: 0; break-inside: avoid; }
+.fig.side { display: grid; grid-template-columns: auto 1fr; gap: 6mm; align-items: end; width: 100%; }
+.vis .pic { display: block; width: 100%; object-fit: cover; border-radius: 1.6mm; background: var(--soft);
+  outline: .75pt solid rgba(0, 0, 0, .06); outline-offset: -.75pt; }
+.strip { display: grid; gap: 1.4mm; margin-top: 1.4mm; }
+.strip img { display: block; width: 100%; object-fit: cover; border-radius: 1mm; }
+.vis > .strip:first-child { margin-top: 0; }
+.play { display: inline-block; margin-left: 1.6mm; font-weight: 600; white-space: nowrap; }
+.pnote { display: inline-block; font-size: 6.4pt; letter-spacing: .06em; text-transform: uppercase; color: var(--warm);
+  border: .75pt solid #efc7b3; background: #fdf3ee; border-radius: 10mm; padding: 0 1.8mm; margin-right: 1.4mm; }
+
+/* ---------------------------------------------------------------- copyfitting
+   pdf.py raises a project to fit1 / fit2 when its last page would hold only a few lines;
+   render.py shrinks that project's figures and charts to match. */
+.fit1 { font-size: 8.6pt; line-height: 1.46; }
+.lang-zh .fit1 { font-size: 8.75pt; line-height: 1.62; }
+.fit2 { font-size: 8.35pt; line-height: 1.42; }
+.lang-zh .fit2 { font-size: 8.5pt; line-height: 1.56; }
+.fit1 .p-head, .fit2 .p-head { margin-bottom: 3mm; }
+.fit1 .tiles, .fit2 .tiles { margin-bottom: 3.4mm; }
+.fit2 .tile { padding: 1.8mm 2.8mm 2mm; }
+.fit2 .tile-v { font-size: 12.5pt; }
+.fit1 .diagram, .fit2 .diagram { margin: 1.5mm 0 2.4mm; padding: 2.2mm 2.6mm; }
+.fit2 .d-node { padding: 1.3mm 1.9mm; }
+.fit1 .results, .fit2 .results { margin: 1.5mm 0 3mm; }
+.fit1 .frow, .fit1 .crow, .fit2 .frow, .fit2 .crow { margin-bottom: 3mm; }
+.fit2 .col > .blk + .blk { margin-top: 2mm; }
+.fit2 li { margin-bottom: 1.4pt; }

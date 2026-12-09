@@ -1,0 +1,70 @@
+{# An animated GIF; under prefers-reduced-motion the browser shows the still poster instead. #}
+{% macro anim(x, alt='', lazy=true) %}
+{% set d = media_dims(x) %}
+{% if x.poster %}<picture><source media="(prefers-reduced-motion: reduce)" srcset="/{{ x.poster }}">{% endif %}<img{% if lazy %} loading="lazy"{% else %} fetchpriority="high"{% endif %} decoding="async" src="/{{ x.src }}" alt="{{ alt }}"{% if d %} width="{{ d[0] }}" height="{{ d[1] }}"{% endif %}>{% if x.poster %}</picture>{% endif %}
+{% endmacro %}
+
+{% macro card(p, prefix, lang, heading='h3') %}
+{% set web = p.media|selectattr("web")|list %}
+{% set lead = web[0] if web else none %}
+<a class="card" href="{{ prefix }}/projects/{{ p.slug }}/" data-group="{{ p.group }}">
+  <div class="card-media">
+    {% if lead and lead.kind == 'video' %}
+      {% set d = media_dims(lead) %}
+      <video muted loop playsinline preload="none" poster="/{{ lead.poster }}" aria-hidden="true" tabindex="-1" data-autoplay{% if d %} width="{{ d[0] }}" height="{{ d[1] }}"{% endif %}><source src="/{{ lead.src }}" type="video/mp4"></video>
+    {% elif lead and lead.kind == 'gif' %}
+      {{ anim(lead) }}
+    {% elif lead %}
+      {% set d = media_dims(lead) %}
+      <img loading="lazy" decoding="async" src="/{{ lead.src }}" alt=""{% if d %} width="{{ d[0] }}" height="{{ d[1] }}"{% endif %}>
+    {% elif p.charts %}
+      <div class="card-chart" aria-hidden="true">{{ svg(p.charts[0].name) }}</div>
+    {% elif p.diagram %}
+      <div class="card-diagram" aria-hidden="true">{% for n in p.diagram[0].nodes %}<b class="step"><span class="{{ 'hot' if n.hot }}">{{ n.t|t }}</span>{% if not loop.last %}<i>→</i>{% endif %}</b>{% endfor %}</div>
+    {% else %}
+      <div class="card-blank" aria-hidden="true">{{ p.text[lang].title[:1] }}</div>
+    {% endif %}
+  </div>
+  <div class="card-body">
+    <div class="card-eyebrow"><span class="mono">{{ p.period|dt }}</span>{% if p.status %}<span class="badge">{{ p.status|t }}</span>{% endif %}</div>
+    <{{ heading }} class="card-title">{{ p.text[lang].title }}</{{ heading }}>
+    <p>{{ p.text[lang].tagline }}</p>
+    {% if p.card %}<div class="card-metrics card-lines">{% for c in p.card[:2] %}<span>{{ c|t }}</span>{% endfor %}</div>
+    {% elif p.metrics %}<div class="card-metrics">{% for m in p.metrics[:2] %}<span><b>{{ m.value }}</b> {{ m.label|t }}</span>{% endfor %}</div>{% endif %}
+  </div>
+</a>
+{% endmacro %}
+
+{% macro diagram(rows) %}
+<div class="diagram">
+  {% for row in rows %}
+  <div class="d-row">
+    {% for n in row.nodes %}
+      <div class="d-node{{ ' hot' if n.hot }}"><div class="d-t">{{ n.t|t }}</div>{% if n.s %}<div class="d-s">{{ n.s|t }}</div>{% endif %}</div>
+      {% if not loop.last %}<div class="d-arrow" aria-hidden="true">→</div>{% endif %}
+    {% endfor %}
+  </div>
+  {% if row.down %}<div class="d-down"><span aria-hidden="true">↓</span> {{ row.down|t }}</div>{% endif %}
+  {% endfor %}
+</div>
+{% endmacro %}
+
+{% macro media(i, m) %}
+{% set d = media_dims(m) %}
+<figure class="media{{ ' wide' if m.wide }}" id="m-{{ i }}">
+  {% if m.kind == 'video' %}
+    <video controls muted loop playsinline preload="none" poster="/{{ m.poster }}" data-autoplay{% if d %} width="{{ d[0] }}" height="{{ d[1] }}"{% endif %} aria-label="{{ m.caption|t }}"><source src="/{{ m.src }}" type="video/mp4"></video>
+  {% elif m.kind == 'gif' %}
+    {{ anim(m, m.caption|t) }}
+  {% else %}
+    <img loading="lazy" decoding="async" src="/{{ m.src }}" alt="{{ m.caption|t }}"{% if d %} width="{{ d[0] }}" height="{{ d[1] }}"{% endif %}>
+  {% endif %}
+  <figcaption>{{ m.caption|t }}</figcaption>
+</figure>
+{% endmacro %}
+
+{% macro numbers(items, cls='') %}
+<dl class="numbers {{ cls }}">
+  {% for h in items %}<div class="num"><dt class="num-l">{{ h.label|t }}</dt><dd class="num-v">{{ h.value }}</dd></div>{% endfor %}
+</dl>
+{% endmacro %}

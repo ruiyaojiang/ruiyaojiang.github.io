@@ -1,0 +1,98 @@
+slug: msr-sim
+order: 50
+group: robotics
+period: "2026.08 – 2026.09"
+role: {zh: 归档版本的原始作者（115 次提交中的 114 次）, en: "Original author of the archived version (114 of 115 commits)"}
+stack: [MuJoCo, Gazebo, ROS 2, MoveIt, Docker, pytest, GitLab CI, Python]
+metrics:
+  - {value: "1327", label: {zh: 通过的测试（20 skipped）, en: "tests passing (20 skipped)"}}
+  - {value: "15/15", label: {zh: 5 个插槽上的试管抓取, en: tube picks across 5 sockets}}
+  - {value: "1.18 mm", label: {zh: 检测得到的料架位姿误差（按配置位姿为 16.4 mm）, en: "detected rack pose error (configured pose: 16.4 mm)"}}
+  - {value: "187/200", label: {zh: IK 求解，中位 6.6 ms，残差 0.17 mm, en: "IK solved, 6.6 ms median, 0.17 mm residual"}}
+diagram:
+  - nodes:
+      - {t: {zh: 场景 YAML, en: Scene YAML}, s: {zh: 17 个场景 + 参数化试管架, en: 17 scenes + parametric tube rack}}
+      - {t: {zh: MJCF / SDF 生成器, en: MJCF / SDF generators}, s: {zh: 同一份描述生成 MuJoCo 与 Gazebo 模型, en: one description → MuJoCo and Gazebo models}}
+      - {t: {zh: MuJoCo 环境, en: MuJoCo env}, s: {zh: DLS IK、相机模型、ArUco、触觉, en: "DLS IK, camera model, ArUco, touch"}, hot: true}
+      - {t: {zh: 技能与任务 API, en: Skills and task API}, s: {zh: 抓取、JSON-lines 接口、遥操作、录制, en: "pick, JSON-lines API, teleop, recorder"}}
+    down: {zh: msr_sim_ros：真实的 /move_arm 与行为树直接驱动仿真，代码一行不改, en: "msr_sim_ros: the real /move_arm and behaviour trees drive the simulator unmodified"}
+  - nodes:
+      - {t: {zh: 行为树 / 客户端, en: BT / client}}
+      - {t: {zh: move_arm（真实代码）, en: move_arm (real code)}}
+      - {t: {zh: move_group, en: move_group}, s: {zh: KDL + OMPL, en: KDL + OMPL}}
+      - {t: {zh: FollowJointTrajectory, en: FollowJointTrajectory}, s: {zh: 由 msr_sim_ros 提供, en: served by msr_sim_ros}, hot: true}
+      - {t: {zh: MuJoCo → /joint_states, en: MuJoCo → /joint_states}}
+charts:
+  - {name: msrsim_tests, caption: {zh: 测试数随开发推进增长（每周汇报时的快照）, en: Test count as development progressed (weekly snapshots)}}
+  - {name: msrsim_accuracy, caption: {zh: 料架位姿：检测值比配置值准 14 倍；抓取点：改用包围盒中点后误差 4.4 → 1.6 mm, en: "Rack pose: the detected pose is 14× closer than the configured one; grasp point: bounding-box midpoint instead of centroid, 4.4 → 1.6 mm"}}
+media:
+  - kind: gif
+    src: assets/media/msr-sim/pick.gif
+    poster: assets/media/msr-sim/pick.jpg
+    frames: [assets/media/msr-sim/pick_fs/f1.jpg, assets/media/msr-sim/pick_fs/f2.jpg, assets/media/msr-sim/pick_fs/f3.jpg, assets/media/msr-sim/pick_fs/f4.jpg, assets/media/msr-sim/pick_fs/f5.jpg, assets/media/msr-sim/pick_fs/f6.jpg]
+    wide: true
+    caption: {zh: 料架被挪动后的抓取：第三人称视角 + 腕部相机（检测器自己的输入）+ 实时遥测，扫描 → 找到标记 → 重建料架 → 抓起 → 抬升确认, en: "Pick after the rack was displaced: third-person view + wrist camera (the detector's own input) + live telemetry; scan → marker found → rack rebuilt → grasp → lift and confirm"}
+  - kind: gif
+    src: assets/media/msr-sim/scenes.gif
+    poster: assets/media/msr-sim/scenes.jpg
+    frames: [assets/media/msr-sim/scenes_fs/f1.jpg, assets/media/msr-sim/scenes_fs/f2.jpg, assets/media/msr-sim/scenes_fs/f3.jpg, assets/media/msr-sim/scenes_fs/f4.jpg]
+    wide: true
+    caption: {zh: 同一套生成器产出的六个场景，机械臂在各自场景中同步运行（8 秒循环）, en: "Six of the 18 generated bench scenes, the arm running in each (8 s loop)"}
+  - kind: image
+    src: assets/media/msr-sim/storyboard.jpg
+    wide: true
+    caption: {zh: 一次抓取的五个时刻：上排第三人称视角，下排腕部相机（检测器的输入）：回位、找到标记、移到目标插槽上方、下探、抬起, en: "One pick in five moments: third-person view on top, wrist camera (the detector's input) below: home, marker found, transit above the socket, approach, lift"}
+  - kind: image
+    src: assets/media/msr-sim/hero.jpg
+    caption: {zh: MuJoCo 中的 Panda 与参数化试管架, en: Panda and the parametric tube rack in MuJoCo}
+links: []
+zh:
+  title: msr-sim：让真实 ROS 栈原封不动跑在仿真里
+  tagline: Panda 送修期间搭的 MuJoCo 替身：组里真实的行为树和 /move_arm 运动接口不改一行代码直接驱动它。
+  problem: |
+    实验室的 Panda 送修，组里的开发不能停，需要一个仿真替身。要求是真实的 /move_arm 动作和行为树不做任何修改就能驱动仿真，
+    这样仿真里测过的代码上真机也不用改。
+  approach: |
+    - 一份场景 YAML 同时生成 MuJoCo（MJCF）和 Gazebo（SDF）模型：17 个场景、参数化试管架、相机和 ArUco 模型。
+    - MuJoCo 环境：阻尼最小二乘 IK、腕部相机、触觉传感、抓取技能；JSON-lines 任务接口、遥操作、录制与对比工具，
+      以及分块行为克隆策略的初版实现。
+    - ROS 层 msr_sim_ros 提供 FollowJointTrajectory 和 GripperCommand，真实的 msr-arm 与 bt_executor 直接接入。
+    - 全部 Docker 化，pytest + GitLab CI；make doctor / report / move-arm-check 一条命令完成自检。
+  results: |
+    - 5 个插槽上 15/15 次抓取成功，抬升 99.75 mm；检测得到的料架位姿误差 1.18 mm，按配置位姿则偏 16.4 mm，精度高约 14 倍。
+    - 200 个 IK 目标解出 187 个，残差 0.17 mm，中位耗时 6.6 ms；料架偏移 80 mm 时仍能抓取成功。
+    - 真实的 aruco_scan_fixed 行为树在仿真中 8.2 s 跑完；测试数从 913 增长到 1327。
+  contribution: |
+    归档版本的生成器、环境、技能、ROS 桥、测试与 CI（115 次提交中的 114 次）。
+  challenges: |
+    - 重试只在一侧失败：腕部相机偏离 TCP 轴线 60 mm，补上相机外参后两侧表现对称。
+    - 触觉传感器一直读数 0 N：传感器位置离夹爪垫 16 mm，修正后读到 1.66 / 1.67 N。
+    - 抓取点改用包围盒中点代替质心，误差 4.4 → 1.6 mm。0.1 s 的稳定时间太短，每个首步都被判为“失败”，现在改为按状态判定成功。
+en:
+  title: "msr-sim: the real ROS stack, unmodified, on a simulator"
+  tagline: "A MuJoCo stand-in built while the Panda was out for servicing: the group's real behaviour trees and /move_arm interface drive it without a single code change."
+  problem: |
+    The lab's Panda went out for servicing, and development had to continue, so the group needed a simulated stand-in.
+    The requirement: the real /move_arm action and behaviour trees drive the simulator without modification, so code
+    tested in simulation runs on the real arm unchanged.
+  approach: |
+    - One scene YAML generates both MuJoCo (MJCF) and Gazebo (SDF) models: 17 scenes, a parametric tube rack, camera
+      and ArUco models.
+    - MuJoCo environment: damped-least-squares IK, wrist camera, touch sensing, a pick skill; a JSON-lines task API,
+      teleoperation, a recorder and comparator, and a first chunked behaviour-cloning policy.
+    - A ROS layer, msr_sim_ros, serves FollowJointTrajectory and GripperCommand, so the real msr-arm and bt_executor
+      connect directly.
+    - Docker only, pytest + GitLab CI; make doctor / report / move-arm-check as one-command self-checks.
+  results: |
+    - 15/15 picks across 5 sockets, 99.75 mm lift; the detected rack pose is off by 1.18 mm, the configured pose by
+      16.4 mm (about 14× better).
+    - IK solves 187 of 200 targets, 0.17 mm residual, 6.6 ms median; picks still succeed with the rack moved by 80 mm.
+    - The real aruco_scan_fixed tree runs in simulation in 8.2 s; test count 913 → 1327.
+  contribution: |
+    The archived version's generators, environment, skills, ROS bridge, tests and CI (114 of 115 commits).
+  challenges: |
+    - Retries failed on one side only. The wrist camera sits 60 mm off the TCP axis; with the camera extrinsics added,
+      both sides behave the same.
+    - Touch sensors always read 0 N. The sensor site sat 16 mm off the pad; after the fix they read 1.66 / 1.67 N.
+    - The grasp point now uses the bounding-box midpoint instead of the centroid: 4.4 → 1.6 mm. A 0.1 s settle time
+      made every first step look like a failure; success is now judged from state.

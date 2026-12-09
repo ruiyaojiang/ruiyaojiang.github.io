@@ -1,0 +1,69 @@
+slug: skillrl-tsdpo
+order: 20
+group: research
+period: "2026.03 – 2026.09"
+role: {zh: TUM 指导研究，独立实现与实验, en: "TUM guided research, own implementation and experiments"}
+stack: [verl, verl-agent, GRPO, FSDP, Qwen2.5-7B, ALFWorld, SLURM, W&B]
+metrics:
+  - {value: "71.9%", label: {zh: ALFWorld 分布外通过率（与论文一致）, en: "ALFWorld OOD pass (matches the paper)"}}
+  - {value: "0.789", label: {zh: 学生验证成功率，推理时零检索, en: "student validation success, zero retrieval at inference"}}
+  - {value: "0.730", label: {zh: 带技能库的老师, en: skill-augmented teacher}}
+  - {value: "±0.04", label: {zh: 实测评测噪声底, en: measured eval noise floor}}
+diagram:
+  - nodes:
+      - {t: {zh: 老师（冻结）, en: Teacher (frozen)}, s: {zh: 同一模型 + 检索到的技能, en: same model + retrieved skills}}
+      - {t: {zh: top-k 前向 KL, en: top-k forward KL}, s: {zh: 在学生自己的 rollout 上打分，重要性采样截断, en: "scored on the student's own rollouts, importance-sampling clip"}, hot: true}
+      - {t: {zh: 学生（训练）, en: Student (trained)}, s: {zh: 不带技能，GRPO + 蒸馏, en: "no skills, GRPO + distillation"}}
+    down: {zh: 推理时：学生单独运行，不检索任何技能, en: "at inference the student runs alone, with no skill retrieval"}
+  - nodes:
+      - {t: {zh: 消融编排, en: Ablation driver}, s: {zh: 最多 7 个并发 SLURM 作业, en: up to 7 concurrent SLURM jobs}}
+      - {t: {zh: 早停看门狗, en: Kill-gate watchdog}, s: {zh: 曲线不达标自动终止, en: stops runs that miss the curve gate}}
+      - {t: {zh: 检查点排序, en: Checkpoint ranking}, s: {zh: W&B API 自动评测，不手挑, en: "automatic eval via the W&B API, no hand-picking"}}
+media: []
+links: []
+zh:
+  title: SkillRL 复现与师生蒸馏版 GRPO
+  tagline: 先把 SkillRL 复现到论文水平，再把技能库蒸馏进权重：不检索技能的学生，验证成功率高于带技能库的老师。
+  problem: |
+    SkillRL 让 LLM 智能体在训练中维护一个持续演化的技能库，推理时从中检索，代价是推理永远依赖检索和长提示词。
+    我想回答的问题是：技能库里的知识能否内化进模型权重，让不带技能的学生追平甚至超过带技能的老师？
+  approach: |
+    - 在集群上用 verl / verl-agent、GRPO 和 FSDP 训练 Qwen2.5-7B，端到端复现 SkillRL。
+    - 设计 TS-SDPO：在 SkillRL 的 GRPO 训练器中接入一个 top-k 前向 KL 蒸馏核（带重要性采样截断）。
+      冻结的带技能老师在学生自己的 rollout 上给出分布，学生全程看不到技能。
+    - 系统消融：KL 混合系数 α、蒸馏 top-k、蒸馏与 GRPO 奖励的混合、动态 EMA 老师，以及多种子。
+  results: |
+    - 复现：ALFWorld 分布外通过率 71.9%，与论文报告一致。
+    - TS-SDPO：学生验证成功率 0.789，推理时不做任何检索，高于它的老师（0.730）。
+    - 15 组以上受控消融，最多 7 个 SLURM 作业并行。
+  contribution: |
+    复现、蒸馏核及其与训练器的对接、全部消融的设计与驱动、评测工具链。
+  challenges: |
+    - 我写了离线评测方差探针，测得评测噪声底约 ±0.04，据此排除了一个“学习率设错”的怀疑：引发怀疑的差异在测量噪声之内。
+    - 检查点完全由 W&B API 自动评测和排序，报告的数字不是手挑出来的最好结果。
+en:
+  title: SkillRL reproduction and teacher-student GRPO
+  tagline: "Reproduce SkillRL to paper level, then distil the skill library into the weights: a student that retrieves nothing scores above its skill-augmented teacher."
+  problem: |
+    SkillRL has an LLM agent maintain a self-evolving skill library during training and retrieve from it at inference,
+    so inference always depends on retrieval and long prompts. The question: can the library's knowledge be
+    internalised into the weights, so that a skill-free student matches or beats the skill-augmented teacher?
+  approach: |
+    - Reproduced SkillRL end to end: Qwen2.5-7B trained with verl / verl-agent, GRPO and FSDP on cluster nodes.
+    - Designed TS-SDPO, a top-k forward-KL distillation kernel with importance-sampling clipping, grafted into
+      SkillRL's GRPO trainer. A frozen skill-augmented teacher scores the student's own rollouts; the student never
+      sees a skill.
+    - Systematic ablations over the KL mixing weight α, distillation top-k, distillation/GRPO reward hybrids, dynamic
+      EMA teachers and multiple seeds.
+  results: |
+    - Reproduction: 71.9% out-of-distribution pass rate on ALFWorld, matching the paper.
+    - TS-SDPO: the student reaches 0.789 validation success with no retrieval at inference, above its teacher (0.730).
+    - 15+ controlled ablations, up to 7 SLURM jobs in parallel.
+  contribution: |
+    The reproduction, the distillation kernel and its integration into the trainer, the design and running of all
+    ablations, and the evaluation tooling.
+  challenges: |
+    - An offline eval-variance probe I wrote put the noise floor at about ±0.04. That ruled out a suspected
+      learning-rate error: the difference behind the suspicion was within measurement noise.
+    - Checkpoints are evaluated and ranked automatically through the W&B API, so no reported number is a hand-picked
+      best run.

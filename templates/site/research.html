@@ -1,0 +1,35 @@
+{% extends "site/base.html" %}
+{% import "site/macros.html" as m with context %}
+{% block title %}{{ sui.research }} · {{ profile.name|t }}{% endblock %}
+{% block description %}{{ profile.research_intro|t }}{% endblock %}
+{% block main %}
+<section class="wrap page-head narrow">
+  <h1>{{ sui.research }}</h1>
+  <p class="lede">{{ profile.research_intro|t }}</p>
+</section>
+<section class="wrap narrow">
+  <h2>{{ sui.inprep }}</h2>
+  <ol class="pubs">
+    {% for r in profile.in_preparation %}
+    <li>
+      <div class="pub-t">{% if r.slug %}<a href="{{ prefix }}/projects/{{ r.slug }}/">{{ r.title|t }}</a>{% else %}{{ r.title|t }}{% endif %}</div>
+      <div class="pub-m">{{ r.meta|t }}</div>
+    </li>
+    {% endfor %}
+  </ol>
+  <div class="two-col research-cols">
+    <div>
+      <h2>{{ ui.interests }}</h2>
+      <ul class="interests">{% for i in profile.interests %}<li>{{ i|t }}</li>{% endfor %}</ul>
+    </div>
+    <div class="method">
+      <h2>{{ sui.method }}</h2>
+      {{ profile.method|md }}
+    </div>
+  </div>
+</section>
+<section class="wrap">
+  <h2>{{ sui.projects }}</h2>
+  <div class="grid">{% for p in projects|selectattr("group", "equalto", "research") %}{{ m.card(p, prefix, lang) }}{% endfor %}</div>
+</section>
+{% endblock %}

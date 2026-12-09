@@ -1,0 +1,65 @@
+slug: earlier-research
+order: 100
+group: earlier
+period: "2022 – 2025"
+role: {zh: 研究实习与助理（四段）, en: "Research internships and assistantships (four)"}
+stack: [PyTorch, TensorFlow, MuJoCo, ROS 2, ros2_control, sisyphus, Ray Tune, Docker, W&B]
+metrics:
+  - {value: "80+", label: {zh: 网络延迟 / 丢包 / 抖动场景下的 RL 鲁棒性基准, en: "latency / loss / jitter profiles in an RL robustness benchmark"}}
+  - {value: "−12%", label: {zh: 中英混说语音识别 WER（对比单语 LSTM）, en: "WER on code-switched speech vs a monolingual LSTM"}}
+  - {value: "RL + PID", label: {zh: 真实末端执行器上的混合集成控制器, en: hybrid ensemble controller on a physical end-effector}}
+  - {value: "Graph-BERT", label: {zh: 从终局照片复原围棋行棋顺序, en: recovering Go move order from an end-game photo}}
+diagram:
+  - nodes:
+      - {t: {zh: Fraunhofer IPT（2025）, en: Fraunhofer IPT (2025)}, s: {zh: 分布式多智能体 RL，模拟 5G 网络条件, en: "distributed multi-agent RL under simulated 5G conditions"}}
+      - {t: {zh: RWTH i6（2025）, en: RWTH i6 (2025)}, s: {zh: CTC 语音识别 + MoE 语言模型 + PPO 自改进, en: CTC ASR + MoE LM + PPO self-improvement}}
+      - {t: {zh: RWTH DSME（2024）, en: RWTH DSME (2024)}, s: {zh: 学习策略与经典控制融合, en: learned policies fused with classical control}}
+      - {t: {zh: 星阵围棋（2022）, en: Golaxy (2022)}, s: {zh: 棋局状态复原的掩码序列建模, en: masked sequence modelling for game-state recovery}}
+media: []
+links: []
+zh:
+  title: 早期研究：多智能体 RL、语音识别、混合控制、围棋 AI
+  tagline: 四段经历都把学习方法放进有噪声、有约束的真实条件里，并先搭好可复现的评测来量化效果。
+  problem: |
+    从 2022 年起，我在四种不同的条件下做学习系统：不稳定的网络、中英混说的语音、真实的执行器，以及围棋终局照片。
+  approach: |
+    - Fraunhofer IPT：基于 PyTorch + MuJoCo 的分布式多智能体 RL 管线，可动态注入延迟，runner / controller / learner / mixer 模块化；
+      在 80+ 种电信级延迟、丢包和抖动配置下对 PPO、SAC、QMIX 做鲁棒性基准，为不稳定网络下的算法选择提供依据。
+    - RWTH i6：带 SpecAugment 的混合 CTC 识别模型 + 动态 Mixture-of-Experts 语言模型（sisyphus）；以语义正确性为奖励，
+      用 PPO 微调声学模型；一个命名实体链接智能体审核识别输出，并合成针对性的对抗训练数据，形成数据飞轮。
+    - RWTH DSME：把学到的 RL 策略与经典控制融合成集成控制器（ROS 2、ros2_control）；训练与评测全部容器化，用 W&B 做超参扫描。
+    - 星阵围棋：带领域 patch 嵌入和多任务头的 Graph-BERT，把“从终局照片复原行棋顺序”表述为掩码序列建模；用 Ray Tune 做自动结构搜索。
+  results: |
+    - 中英混说语音的 WER 比单语 LSTM 基线低 12%。
+    - 在真实末端执行器上，混合控制器在实验中提升了精度和鲁棒性。
+    - 在 80+ 种网络配置下完成 PPO / SAC / QMIX 的可复现对比，作为算法选择的依据。
+  contribution: |
+    上述各段中的模型、管线和基准由我实现。
+  challenges: |
+    四段经历的共同难点是从噪声中分离信号：网络扰动、口音与混说、硬件误差。每一段我都先搭好可复现的评测，再做改进。
+en:
+  title: "Earlier research: multi-agent RL, speech recognition, hybrid control, AI for Go"
+  tagline: Four projects that each put a learning method into noisy, constrained real conditions and measured it with a reproducible evaluation built first.
+  problem: |
+    Since 2022 I have built learning systems under four different conditions: unstable networks, code-switched
+    Chinese-English speech, a physical actuator, and photos of finished Go games.
+  approach: |
+    - Fraunhofer IPT: a distributed multi-agent RL pipeline in PyTorch + MuJoCo with dynamic latency injection and
+      modular runner / controller / learner / mixer components; a robustness benchmark of PPO, SAC and QMIX over 80+
+      telecom-grade latency, packet-loss and jitter profiles, as a basis for choosing algorithms on unstable networks.
+    - RWTH i6: a hybrid CTC recogniser with SpecAugment and a dynamic Mixture-of-Experts language model (sisyphus);
+      PPO fine-tuning of the acoustic model with a semantic-correctness reward; a named-entity-linking agent that audits
+      the recognised output and synthesises targeted adversarial training data, closing a data flywheel.
+    - RWTH DSME: learned RL policies fused with classical control into an ensemble controller (ROS 2, ros2_control);
+      training and evaluation containerised, with hyperparameter sweeps in W&B.
+    - Golaxy: a Graph-BERT with domain-specific patch embeddings and multi-task heads that casts "recover the move
+      order from an end-game photo" as masked sequence modelling; architecture search with Ray Tune.
+  results: |
+    - 12% lower WER on code-switched Chinese-English speech than a monolingual LSTM baseline.
+    - On a physical end-effector, the hybrid controller improved accuracy and robustness in experiments.
+    - A reproducible PPO / SAC / QMIX comparison over 80+ network profiles as the basis for algorithm choice.
+  contribution: |
+    I implemented the models, pipelines and benchmarks described in each item.
+  challenges: |
+    The common difficulty was separating signal from noise: network disturbance, accents and code-switching, hardware
+    error. In each project I set up a reproducible evaluation before working on improvements.

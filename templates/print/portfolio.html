@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="{{ 'zh-CN' if lang == 'zh' else 'en' }}">
+<head>
+<meta charset="utf-8">
+<title>{{ profile.name|t }} · {{ ui.portfolio }}</title>
+<link rel="stylesheet" href="{{ asset_root }}static/print.css">
+{# Running footer: every section prints on its own named page, whose footer names the section. #}
+<style>
+.glance { page: glance; }
+.toc { page: contents; }
+@page glance { @bottom-left { content: {{ ui.glance|css_str }}; } }
+@page contents { @bottom-left { content: {{ ui.contents|css_str }}; } }
+{% for p in projects %}
+#p-{{ p.slug }} { page: proj{{ loop.index }}; }
+@page proj{{ loop.index }} { @bottom-left { content: {{ ("%02d" % numbered[p.slug] ~ "   " ~ short_title(p) ~ "   ·   " ~ ui.groups[p.group])|css_str }}; } }
+{% endfor %}
+</style>
+</head>
+<body class="lang-{{ lang }}">
+{% import "print/macros.html" as m with context %}
+
+{# ------------------------------------------------------------ cover #}
+<section class="cover" id="top">
+  <div class="cover-top">
+    <div class="cover-bar"><div class="eyebrow">{{ ui.portfolio }}<span class="dot">·</span>{{ build_month|dt }}</div>
+      <a class="cover-toc" href="#toc">{{ ui.contents }} →</a></div>
+    <h1 class="cover-name">{{ profile.name|t }}</h1>
+    <div class="cover-headline">{{ profile.headline|t }}</div>
+    <p class="cover-lede">{{ profile.positioning|t }}</p>
+  </div>
+  <div class="cover-mosaic">
+    <figure class="mz mz-a"><img src="{{ asset_root }}assets/media/cover/sim.jpg" alt=""></figure>
+    <figure class="mz mz-b"><img src="{{ asset_root }}assets/media/cover/tracks.jpg" alt=""></figure>
+    <figure class="mz mz-c"><img src="{{ asset_root }}assets/media/cover/lift.jpg" alt=""></figure>
+    <figure class="mz mz-d"><img src="{{ asset_root }}assets/media/cover/gallery.jpg" alt=""></figure>
+  </div>
+  <div class="cover-foot">
+    <div><span class="k">{{ ui.site }}</span><a href="{{ page_url() }}">{{ profile.site_url|replace('https://','') }}</a></div>
+    <div><span class="k">GitHub</span><a href="{{ profile.links.github }}">{{ profile.links.github|replace('https://','') }}</a></div>
+    <div><span class="k">Email</span><a href="mailto:{{ profile.links.email_user }}@{{ profile.links.email_domain }}">{{ profile.links.email_user }}@{{ profile.links.email_domain }}</a></div>
+    <div><span class="k">LinkedIn</span><a href="{{ profile.links.linkedin }}">linkedin.com/in/ruiyao-jiang-polytechnique</a></div>
+  </div>
+</section>
+
+{# ------------------------------------------------------------ at a glance #}
+<section class="page glance" id="glance">
+  <h2 class="section-title">{{ ui.glance }}</h2>
+  <div class="tiles six">
+    {% for h in profile.highlights %}
+    <div class="tile"><div class="tile-v">{{ h.value }}</div><div class="tile-l">{{ h.label|t }}</div></div>
+    {% endfor %}
+  </div>
+  <h3 class="sub">{{ ui.competencies }}</h3>
+  <div class="comp-grid">
+    {% for c in profile.competencies %}
+    <div class="comp"><div class="comp-t">{{ c.title|t }}</div><div class="comp-b">{{ c.body|t }}</div></div>
+    {% endfor %}
+  </div>
+  <div class="two">
+    <div>
+      <h3 class="sub">{{ ui.education }}</h3>
+      <ol class="timeline">
+        {% for e in profile.education %}
+        <li><span class="when">{{ e.when|dt }}</span><b>{{ e.school|t }}</b><span class="what">{{ e.degree|t }}</span></li>
+        {% endfor %}
+      </ol>
+      <h3 class="sub">{{ ui.interests }}</h3>
+      <ul class="plain">{% for i in profile.interests %}<li>{{ i|t }}</li>{% endfor %}</ul>
+      <h3 class="sub">{{ ui.languages }}</h3>
+      <p class="small">{{ profile.languages|t }}</p>
+    </div>
+    <div>
+      <h3 class="sub">{{ ui.experience }}</h3>
+      <ol class="timeline">
+        {% for e in profile.experience %}
+        <li><span class="when">{{ e.when|dt }}</span><b>{{ e.org|t }}</b><span class="what">{{ e.role|t }}</span></li>
+        {% endfor %}
+      </ol>
+    </div>
+  </div>
+</section>
+
+{# ------------------------------------------------------------ contents #}
+<section class="page toc" id="toc">
+  <h2 class="section-title">{{ ui.contents }}</h2>
+  <a class="toc-front" href="#glance"><span>{{ ui.glance }}</span><span class="toc-pg">{{ pages.get('glance', '') }}</span></a>
+  {% for g in group_order %}
+    {% set items = projects|selectattr("group", "equalto", g)|list %}
+    {% if items %}
+    <div class="toc-group">
+      <div class="toc-gname">{{ ui.groups[g] }}</div>
+      {% for p in items %}
+      <a class="toc-item" href="#p-{{ p.slug }}">
+        <span class="toc-n">{{ "%02d"|format(numbered[p.slug]) }}</span>
+        <span class="toc-body"><span class="toc-title">{{ p.text[lang].title }}</span>
+          <span class="toc-tag">{{ p.text[lang].tagline }}</span></span>
+        <span class="toc-meta">{{ p.period|dt }}</span>
+        <span class="toc-pg">{{ pages.get('p-' ~ p.slug, '') }}</span>
+      </a>
+      {% endfor %}
+    </div>
+    {% endif %}
+  {% endfor %}
+</section>
+
+{# ------------------------------------------------------------ projects #}
+{% for p in projects %}
+{% set tx = p.text[lang] %}
+{% set media = media_for(p) %}
+{% set ch = charts_for(p) %}
+<section class="page project g-{{ p.group }} fit{{ fit.get(p.slug, 0) }}" id="p-{{ p.slug }}">
+  <header class="p-head">
+    <div class="p-eyebrow"><span class="p-num">{{ "%02d"|format(numbered[p.slug]) }}</span>
+      <span>{{ ui.groups[p.group] }}</span>
+      {% if p.status %}<span class="badge">{{ p.status|t }}</span>{% endif %}
+      <a class="back" href="#toc">↑ {{ ui.back }}</a></div>
+    <h2 class="p-title">{{ tx.title }}</h2>
+    <p class="p-tagline">{{ tx.tagline }}</p>
+    <div class="p-meta"><span class="when">{{ p.period|dt }}</span><span class="role">{{ p.role|t }}</span>
+      {% for l in p.links %}<a href="{{ l.url }}">{{ ui.code }} ↗</a>{% endfor %}
+      {% if not p.private %}<a href="{{ page_url(p.slug) }}">{{ ui.view_online }} ↗</a>{% endif %}</div>
+    <div class="chips">{% for s in p.stack %}<span class="chip">{{ s }}</span>{% endfor %}</div>
+  </header>
+
+  {% if p.metrics %}
+  <div class="tiles four n{{ p.metrics|length }}">
+    {% for mtr in p.metrics %}
+    <div class="tile"><div class="tile-v">{{ mtr.value }}</div><div class="tile-l">{{ mtr.label|t }}</div></div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if media.hero %}<div class="frow hero">{{ m.figure(p, media.hero) }}</div>{% endif %}
+
+  {# "My contribution" is short: it goes under whichever of problem / approach is shorter. #}
+  {% set contrib_left = (tx.problem|length) <= (tx.approach|length) %}
+  {% set contrib %}<div class="blk"><h4>{{ ui.contribution }}</h4>{{ tx.contribution|md }}</div>{% endset %}
+  <div class="cols">
+    <div class="col">
+      <div class="blk"><h4>{{ ui.problem }}</h4>{{ tx.problem|md }}</div>
+      {% if contrib_left %}{{ contrib }}{% endif %}
+    </div>
+    <div class="col">
+      <div class="blk"><h4>{{ ui.approach }}</h4>{{ tx.approach|md }}</div>
+      {% if not contrib_left %}{{ contrib }}{% endif %}
+    </div>
+  </div>
+
+  {% if p.diagram %}{{ m.diagram(p.diagram) }}{% endif %}
+
+  <div class="results{{ ' with-chart' if ch.beside }}">
+    <div class="r-text"><h4>{{ ui.results }}</h4>{{ tx.results|md }}</div>
+    {% if ch.beside %}{{ m.chart(ch.beside) }}{% endif %}
+  </div>
+
+  {% for row in ch.rows %}
+  <div class="crow">{% for c in row %}{{ m.chart(c) }}{% endfor %}</div>
+  {% endfor %}
+
+  {% if tx.challenges %}
+  {% set hard = tx.challenges|md %}
+  <div class="blk hard"><h4>{{ ui.challenges }}</h4><div class="hard-body{{ ' cols2' if hard.count('<li>') >= 2 }}">{{ hard }}</div></div>
+  {% endif %}
+
+  {% for row in media.rows %}
+  <div class="frow n{{ row|length }}">{% for f in row %}{{ m.figure(p, f) }}{% endfor %}</div>
+  {% endfor %}
+
+  {% if tx.note %}<p class="note">{{ tx.note }}</p>{% endif %}
+</section>
+{% endfor %}
+</body>
+</html>

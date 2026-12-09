@@ -1,0 +1,9 @@
+pyyaml
+jinja2
+markdown
+matplotlib
+pillow
+h5py
+numpy
+pymupdf
+pytest

@@ -1,0 +1,93 @@
+slug: aruco-grasp
+order: 40
+group: robotics
+period: "2026.06 – 2026.07"
+role: {zh: TUM 大学医院 MITI 组；感知节点与行为树层的主要作者, en: "TUM University Hospital, MITI group; main author of the perception node and behaviour-tree layer"}
+stack: [ROS 2, OpenCV, solvePnP, RealSense D435i, TF2, BehaviorTree.CPP v4, MoveIt, Franka Panda, C++, Python]
+metrics:
+  - {value: "1 week", label: {zh: 拿到真机后跑通端到端闭环, en: from hardware access to a working end-to-end loop}}
+  - {value: "30/30", label: {zh: 打印标记重检测, en: printed markers re-detected}}
+  - {value: "0.1–1.1 m", label: {zh: 真机实时检测距离，约 30 Hz, en: "live detection range on the real robot, ~30 Hz"}}
+  - {value: "6.6e-16", label: {zh: 1000 次旋转的四元数误差（Shepperd）, en: "quaternion error over 1000 rotations (Shepperd)"}}
+diagram:
+  - nodes:
+      - {t: {zh: 腕部 RealSense, en: Wrist RealSense}, s: {zh: 彩色图 + 相机内参, en: color image + camera_info}}
+      - {t: {zh: ArUco 检测节点, en: ArUco detector}, s: {zh: IPPE 位姿 + 10 帧平均, en: IPPE pose + 10-frame averaging}, hot: true}
+      - {t: {zh: marker → 底座, en: marker → base}, s: {zh: TF：panda_link0 ← link8 ← 相机（手眼标定）, en: "TF: panda_link0 ← link8 ← camera (hand-eye)"}}
+      - {t: {zh: 抓取库, en: Grasp library}, s: {zh: 示教得到的相对 marker 抓取位姿, en: taught marker-relative grasp poses}}
+    down: {zh: /aruco/grasp_pose_base → 行为树 → /move_arm（MoveIt）+ 夹爪动作, en: "/aruco/grasp_pose_base → behaviour tree → /move_arm (MoveIt) + gripper action"}
+  - nodes:
+      - {t: {zh: Fallback, en: Fallback}, s: {zh: aruco_scan_search, en: aruco_scan_search}}
+      - {t: {zh: 依次尝试 9 个视角, en: Try 9 views in turn}, s: {zh: MoveArm → Sleep → Timeout(DetectArUcoMarker), en: MoveArm → Sleep → Timeout(DetectArUcoMarker)}, hot: true}
+      - {t: {zh: 新鲜度护栏, en: Freshness guard}, s: {zh: 位姿超过 1 s 视为过期, en: poses older than 1 s are stale}}
+      - {t: {zh: 安全收尾, en: Safe cleanup}, s: {zh: 失败回退 + 干净退出, en: onFailure fallback + clean shutdown}}
+media:
+  - kind: image
+    src: private/frames/aruco-grasp/real1.jpg
+    web: false
+    frames: [private/frames/aruco-grasp/real1.jpg, private/frames/aruco-grasp/real2.jpg, private/frames/aruco-grasp/real3.jpg, private/frames/aruco-grasp/real4.jpg, private/frames/aruco-grasp/real5.jpg]
+    caption: {zh: 真机：Franka Panda 用腕部相机找到标记、按示教位姿抓起目标块（2026.07，手机拍摄关键帧）, en: "Real robot: the Franka Panda finds the marker with its wrist camera and grasps the block at the taught pose (07.2026, phone keyframes)"}
+  - kind: image
+    src: assets/media/aruco-grasp/sim_detected.jpg
+    caption: {zh: 同一检测节点在仿真腕部相机上的输出：标记框出，重投影误差 0.17 px, en: "The same detector on the simulated wrist camera: marker boxed, reprojection error 0.17 px"}
+  - kind: image
+    src: assets/media/aruco-grasp/sheet.jpg
+    caption: {zh: 自动生成的 300 DPI 标记打印页（含刻度条，用于核对打印比例）, en: "Generated 300 DPI marker sheet with a ruler stripe to check print scale"}
+links: []
+zh:
+  title: 从 ArUco 感知到真机抓取（Franka Panda）
+  tagline: 拿到真机一周内跑通“检测 → 位姿 → 手眼变换 → 示教抓取”全链路，行为树层在位姿过期或目标失败时停手。
+  problem: |
+    手术器械只有 2–3 cm，夹爪几乎没有容错空间。组里需要一条可靠的链路：用腕部相机找到物体上的标记，算出 6 自由度位姿，
+    变换到机器人基座坐标系，再按示教好的相对位姿抓取；位姿过期或目标失败时，机械臂不能乱动。
+  approach: |
+    - ROS 2 感知节点：OpenCV ArucoDetector + IPPE_SQUARE solvePnP + 亚像素角点 + 10 帧平均。旋转转四元数用 Shepperd 方法，
+      在接近奇异的情形下也保持数值稳定；marker ID 编码进 frame_id，不需要自定义消息类型。
+    - 手眼标定（Tsai 方法）及自动采样器、marker → 基座变换、示教抓取库。
+    - 行为树层（BehaviorTree.CPP v4）：DetectArUcoMarker 节点带 1 s 位姿新鲜度护栏；7 棵可组合的树，覆盖扫描、搜索、识别、
+      移动到标记和抓取；执行器补上了失败回退、更长的目标接受超时和干净退出。
+  results: |
+    - 拿到硬件一周内完成真机验证：检测距离 0.10–1.10 m，约 30 Hz，|q| = 1.0000；打印页上 30/30 个标记重检测成功。
+    - 离线检查：1000 次随机旋转的四元数误差 6.6e-16，TF 组合误差 9.2e-16；标记移动时抓取位姿不变，误差在 1e-9 以内。
+    - 所有节点向同一个 /error 诊断话题上报。
+  contribution: |
+    检测节点、打印页生成器、全部行为树节点与树、手眼标定工具、抓取库与示教流程。
+  challenges: |
+    - 夹爪“空中合爪”：复盘运行记录（flight log）发现，25 mm 标记的单帧 PnP 会抖动 ±10–15°，把抓取点推偏 2–3 cm；
+      换成 IPPE + 亚像素角点 + 多帧平均后稳定下来。
+    - 手眼偏差造成一个“幽灵” 9 cm 偏移。为此加了只用位置的抓取模式：标记偏转 30° 时，抓取点位移 0.0 mm。
+    - 安全：指令位姿与实际位姿相差超过 15 mm 立即停止；每次抓取前先经过一个高出 0.15 m 的安全过渡点；
+      合爪后检查夹爪宽度，识别空抓。
+  note: 真机画面只出现在 PDF 中；网站上展示仿真和示意图。
+en:
+  title: From ArUco perception to a real-robot grasp (Franka Panda)
+  tagline: "Detect → pose → hand-eye transform → taught grasp, running on the real arm within a week of hardware access, with a behaviour-tree layer that stops on stale poses and failed goals."
+  problem: |
+    Surgical instruments are 2–3 cm long, so the gripper has little margin. The group needed a reliable chain: find a
+    marker on the object with the wrist camera, compute its 6-DoF pose, transform it into the robot base frame and
+    grasp at a taught relative pose, without ever acting on a stale pose or a failed goal.
+  approach: |
+    - ROS 2 perception node: OpenCV ArucoDetector + IPPE_SQUARE solvePnP + sub-pixel corners + 10-frame averaging.
+      Rotation-to-quaternion uses Shepperd's method, which stays numerically stable near singular cases; the marker ID
+      travels in frame_id, so no custom message type is needed.
+    - Hand-eye calibration (Tsai) with an automated sampler, the marker-to-base transform and a taught grasp library.
+    - Behaviour-tree layer (BehaviorTree.CPP v4): a DetectArUcoMarker node with a 1 s pose-freshness guard; seven
+      composable trees for scan, search, identify, move-to-marker and grasp; an executor hardened with onFailure
+      fallbacks, longer goal-accept timeouts and clean shutdown.
+  results: |
+    - Validated on the real robot within one week of hardware access: 0.10–1.10 m, about 30 Hz, |q| = 1.0000;
+      30/30 markers on the print sheet re-detected.
+    - Offline checks: quaternion error 6.6e-16 over 1000 random rotations, TF composition error 9.2e-16; the grasp pose
+      stays invariant to marker motion to within 1e-9.
+    - Every node reports to one /error diagnostics topic.
+  contribution: |
+    The detector node, the print-sheet generator, all behaviour-tree nodes and trees, the hand-eye calibration tools,
+    the grasp library and the teaching flow.
+  challenges: |
+    - The gripper "closed on air". Flight-log forensics showed single-frame PnP on a 25 mm marker wobbling by
+      ±10–15°, which moved the grasp point 2–3 cm; IPPE, sub-pixel corners and multi-frame averaging made it stable.
+    - Hand-eye bias produced a phantom 9 cm offset. A position-only grasp mode keeps the grasp point fixed (0.0 mm
+      shift) when the marker yaws by 30°.
+    - Safety: the arm stops when commanded and actual pose differ by more than 15 mm, every grasp passes a +0.15 m
+      clearance waypoint first, and a width check after closing catches empty grasps.
+  note: Real-robot footage appears only in the PDF; the website shows simulation and diagrams.

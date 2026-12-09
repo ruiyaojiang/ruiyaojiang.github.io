@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="{{ lang_tag }}" data-theme="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+{% if false %}{% block title %}{{ profile.name|t }}{% endblock %}{% block description %}{{ profile.headline|t }}{% endblock %}{% block image %}{{ default_image or '' }}{% endblock %}{% block og_type %}website{% endblock %}{% endif %}
+{% set page_title = self.title()|trim %}
+{% set page_desc = self.description()|trim|striptags|truncate(200, True, '…', 0) %}
+{% set page_image = self.image()|trim %}
+<title>{{ page_title }}</title>
+<meta name="description" content="{{ page_desc }}">
+<meta name="author" content="{{ profile.name|t }}">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d0f13" media="(prefers-color-scheme: dark)">
+{% if path is not none %}
+<link rel="canonical" href="{{ site_url }}{{ prefix }}/{{ path }}">
+<link rel="alternate" hreflang="en" href="{{ site_url }}/{{ path }}">
+<link rel="alternate" hreflang="zh-CN" href="{{ site_url }}/zh/{{ path }}">
+<link rel="alternate" hreflang="x-default" href="{{ site_url }}/{{ path }}">
+{% else %}
+<meta name="robots" content="noindex">
+{% endif %}
+<meta property="og:site_name" content="{{ profile.name|t }}">
+<meta property="og:type" content="{{ self.og_type()|trim }}">
+<meta property="og:title" content="{{ page_title }}">
+<meta property="og:description" content="{{ page_desc }}">
+{% if path is not none %}<meta property="og:url" content="{{ site_url }}{{ prefix }}/{{ path }}">{% endif %}
+<meta property="og:locale" content="{{ og_locale }}">
+<meta property="og:locale:alternate" content="{{ og_locale_alt }}">
+{% if page_image %}
+{% set isz = dims(page_image) %}
+<meta property="og:image" content="{{ site_url }}/{{ page_image }}">
+{% if isz %}<meta property="og:image:width" content="{{ isz[0] }}">
+<meta property="og:image:height" content="{{ isz[1] }}">{% endif %}
+<meta property="og:image:alt" content="{{ page_title }}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="{{ site_url }}/{{ page_image }}">
+{% else %}
+<meta name="twitter:card" content="summary">
+{% endif %}
+<meta name="twitter:title" content="{{ page_title }}">
+<meta name="twitter:description" content="{{ page_desc }}">
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
+<link rel="preload" href="/assets/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+{% block preload %}{% endblock %}
+<link rel="stylesheet" href="/static/site.css">
+<script>try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
+{% block head %}{% endblock %}
+</head>
+<body class="lang-{{ lang }}">
+<a class="skip" href="#main">{{ sui.skip }}</a>
+<header class="topbar">
+  <div class="wrap bar">
+    <a class="brand" href="{{ prefix }}/"><span class="mark" aria-hidden="true">RJ</span><span class="brand-name">{{ profile.name|t }}</span></a>
+    <nav class="nav" aria-label="{{ sui.nav_label|default('Main') }}">
+      <a href="{{ prefix }}/projects/" {% if path and path.startswith('projects') %}aria-current="page"{% endif %}>{{ sui.projects }}</a>
+      <a href="{{ prefix }}/research/" {% if path and path.startswith('research') %}aria-current="page"{% endif %}>{{ sui.research }}</a>
+      <a href="{{ prefix }}/about/" {% if path and path.startswith('about') %}aria-current="page"{% endif %}>{{ sui.about }}</a>
+      {% if path is not none %}<a class="lang" href="{{ other_prefix }}/{{ path }}" hreflang="{{ other_lang_tag }}" lang="{{ other_lang_tag }}">{{ sui.lang_other }}</a>{% endif %}
+      <button class="theme" type="button" aria-label="{{ sui.theme_toggle|default('Dark theme') }}" aria-pressed="false" data-theme-toggle>
+        <svg class="i-moon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+        <svg class="i-sun" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+    </nav>
+  </div>
+</header>
+<main id="main" tabindex="-1">
+{% block main %}{% endblock %}
+</main>
+<footer class="foot">
+  <div class="wrap foot-row">
+    <span>© {{ build_year }} {{ profile.name|t }} <span class="dim">· {{ sui.updated }} {{ build_month|dt }}</span></span>
+    <span class="links">
+      <a href="/assets/pdf/Ruiyao_Jiang_Portfolio_{{ 'ZH' if lang == 'zh' else 'EN' }}.pdf">PDF</a>
+      <a href="{{ profile.links.github }}" rel="me">GitHub</a>
+      <a href="{{ profile.links.linkedin }}" rel="me">LinkedIn</a>
+      <a href="#" data-mail data-u="{{ profile.links.email_user }}" data-d="{{ profile.links.email_domain }}">Email</a>
+    </span>
+  </div>
+</footer>
+<script src="/static/site.js" defer></script>
+</body>
+</html>

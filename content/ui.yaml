@@ -1,0 +1,154 @@
+# Interface strings (zh/en) for the PDF, the site and the charts.
+print:
+  zh:
+    portfolio: 作品集
+    contents: 目录
+    back: 返回目录
+    problem: 问题
+    approach: 方法
+    results: 结果
+    contribution: 我的贡献
+    challenges: 难点与解决
+    play: 在线播放动图
+    glance: 概览
+    competencies: 核心能力
+    highlights: 关键数字
+    education: 教育
+    experience: 经历
+    languages: 语言
+    interests: 研究兴趣
+    stack: 技术栈
+    groups:
+      research: 研究
+      robotics: 机器人系统
+      agents: 智能体与 LLM 工程
+      earlier: 早期研究与个人项目
+    updated: 更新于
+    site: 个人网站
+    code: 代码
+    media: 画面
+    private_note: 仅限 PDF 的真机画面
+    view_online: 在网站上查看完整项目页
+  en:
+    portfolio: Portfolio
+    contents: Contents
+    back: Back to contents
+    problem: Problem
+    approach: Approach
+    results: Results
+    contribution: My contribution
+    challenges: Hard parts and how they were solved
+    play: Play the animation online
+    glance: At a glance
+    competencies: Core competencies
+    highlights: Numbers
+    education: Education
+    experience: Experience
+    languages: Languages
+    interests: Research interests
+    stack: Stack
+    groups:
+      research: Research
+      robotics: Robot systems
+      agents: Agents and LLM engineering
+      earlier: Earlier research and personal projects
+    updated: Updated
+    site: Website
+    code: Code
+    media: Media
+    private_note: real-robot footage, PDF only
+    view_online: See the full project page online
+site:
+  zh:
+    home: 首页
+    projects: 项目
+    research: 研究
+    about: 关于
+    selected: 代表作
+    all_projects: 全部项目
+    news: 动态
+    now: 正在做
+    cv: 作品集 PDF
+    all: 全部
+    prev: 上一个
+    next: 下一个
+    download: 下载
+    contact: 联系
+    updated: 更新于
+    inprep: 进行中的研究
+    method: 我做研究的方式
+    lang_other: EN
+    back_projects: 全部项目
+    media: 画面
+    skip: 跳到正文
+    cv_lang_en: (EN)
+    cv_lang_zh: (中文)
+    nav_label: 主导航
+    theme_toggle: 深色模式
+    filter_label: 按类别筛选项目
+    projects_desc: 机器人学习、LLM 智能体与系统工程项目
+    not_found: 页面不存在
+    not_found_body: 该页面不存在或已移动。
+  en:
+    home: Home
+    projects: Projects
+    research: Research
+    about: About
+    selected: Selected work
+    all_projects: All projects
+    news: News
+    now: Now
+    cv: Portfolio PDF
+    all: All
+    prev: Previous
+    next: Next
+    download: Download
+    contact: Contact
+    updated: Updated
+    inprep: Work in progress
+    method: How I work
+    lang_other: 中文
+    back_projects: All projects
+    media: Media
+    skip: Skip to content
+    cv_lang_en: (EN)
+    cv_lang_zh: (中文)
+    nav_label: Main
+    theme_toggle: Dark theme
+    filter_label: Filter projects
+    projects_desc: Projects in robot learning, LLM agents and systems engineering
+    not_found: Page not found
+    not_found_body: This page does not exist or has moved.
+charts:
+  zh:
+    seq: 顺序
+    w4: 4 路并发
+    w8: 8 路并发
+    secs: 批处理耗时 (s)
+    tests: 通过的测试数
+    rack: 料架位姿误差
+    grasp: 抓取点误差
+    v1: 初版
+    final: 最终
+  en:
+    seq: sequential
+    w4: 4-way
+    w8: 8-way
+    secs: batch time (s)
+    tests: tests passing
+    rack: rack pose error
+    grasp: grasp-point error
+    v1: first version
+    final: final
+print_extra:
+  zh:
+    page: 页
+    pdf_only: 仅 PDF
+    fig: 图
+  en:
+    page: Page
+    pdf_only: PDF only
+    fig: Fig.
+title_split:
+  separators: ：，（
+  trailing: ，、

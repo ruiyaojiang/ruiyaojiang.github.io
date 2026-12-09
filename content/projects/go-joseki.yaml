@@ -1,0 +1,61 @@
+slug: go-joseki
+order: 110
+group: earlier
+period: "2026.11"
+role: {zh: 个人项目, en: Personal project}
+stack: [faster-whisper, yt-dlp, OpenCV, KataGo, SGF, HTML/JS]
+card:
+  - {zh: 把散落在各期讲解视频里的定式整合成一份紧凑的棋谱，方便查阅，帮助记背定式, en: "Gathers joseki scattered across lesson videos into one compact game record, easy to look up and to memorize"}
+  - {zh: 每一手都有 AI 局部评估：围棋不再是黑箱, en: "A local AI verdict on every move: Go stops being a black box"}
+diagram:
+  - nodes:
+      - {t: {zh: 讲解视频, en: Lesson videos}}
+      - {t: {zh: 语音转写, en: Transcription}, s: {zh: faster-whisper + 术语纠错表, en: faster-whisper + term correction table}}
+      - {t: {zh: 棋盘识别, en: Board recognition}, s: {zh: OpenCV, en: OpenCV}}
+      - {t: {zh: 变化树 + KataGo 局部评估, en: Variation tree + local KataGo}, hot: true}
+      - {t: {zh: SGF + 离线查看器, en: SGF + offline viewer}}
+media:
+  - kind: gif
+    src: {zh: assets/media/go-joseki/pincer_zh.gif, en: assets/media/go-joseki/pincer.gif}
+    poster: {zh: assets/media/go-joseki/pincer_zh.jpg, en: assets/media/go-joseki/pincer.jpg}
+    frames: {zh: [assets/media/go-joseki/pincer_zh_fs/f1.jpg, assets/media/go-joseki/pincer_zh_fs/f2.jpg, assets/media/go-joseki/pincer_zh_fs/f3.jpg, assets/media/go-joseki/pincer_zh_fs/f4.jpg, assets/media/go-joseki/pincer_zh_fs/f5.jpg], en: [assets/media/go-joseki/pincer_fs/f1.jpg, assets/media/go-joseki/pincer_fs/f2.jpg, assets/media/go-joseki/pincer_fs/f3.jpg, assets/media/go-joseki/pincer_fs/f4.jpg, assets/media/go-joseki/pincer_fs/f5.jpg]}
+    wide: true
+    caption: {zh: 小目小飞挂二间高夹：鼠标在白棋的几个应法之间来回悬停，比较老师讲的分支和 AI 的局部评估；选飞压后再看黑棋的两种应对，点进 D4 冲断，往下摆出冲断后的变化, en: "3-4 point, small knight's approach, two-space high pincer: hovering back and forth over White's answers to compare the teacher's branches with the local AI evaluation, then entering the knight's-move press and exploring Black's D4 push-and-cut line"}
+  - kind: image
+    src: {zh: assets/media/go-joseki/viewer_zh.jpg, en: assets/media/go-joseki/viewer_en.jpg}
+    caption: {zh: 离线查看器：白 D5 飞压之后，黑的两个应法并排列出，C5 是 AI 局部最优，D4 冲断比最优差 0.8 目；右侧是老师讲解、要点和 AI 局部评估, en: "The offline viewer after White's D5 press: Black's two answers side by side, C5 the local AI best and the D4 push-and-cut 0.8 points behind; on the right, the teacher's commentary, key points and the local AI evaluation"}
+links:
+  - {label: GitHub, url: "https://github.com/Xtraordinaire9911/ai-weiqi-new-mind"}
+zh:
+  title: AI 围棋定式库
+  tagline: 把老师的讲解视频转成可检索的定式变化树，每一步都附上 KataGo 的局部评估。
+  problem: |
+    围棋定式讲解大多是视频，无法检索，也很难知道老师讲的某一步在 AI 看来好不好。
+  approach: |
+    - 视频下载 → faster-whisper 转写（约 300 条围棋术语纠错）→ OpenCV 棋盘识别 → 变化树 → KataGo 只在局部区域评估 → SGF。
+    - 单文件离线 HTML 查看器，变化树和讲解逐步对齐。
+  results: |
+    v0.1 已生成完整的定式 SGF 并接入 AI 评估，库还在扩充。
+  contribution: |
+    独立完成。
+  challenges: |
+    - KataGo 的分数以黑方为视角，需要换算成当前行棋方视角；全盘搜索会把注意力引到别处，所以搜索限制在局部区域。
+    - 老师给出的着法也强制评估，和 AI 推荐的着法放在一起比较。
+en:
+  title: AI Go joseki library
+  tagline: A teacher's lesson videos turned into a searchable joseki tree, with a local KataGo evaluation for every move.
+  problem: |
+    Most joseki teaching is on video, which cannot be searched, and it is hard to tell how a move the teacher shows
+    looks to an engine.
+  approach: |
+    - Video download → faster-whisper transcription (about 300 Go-term corrections) → OpenCV board recognition →
+      variation tree → KataGo evaluation restricted to the local region → SGF.
+    - A single-file offline HTML viewer that aligns the tree with the commentary.
+  results: |
+    v0.1 produces complete joseki SGFs with AI evaluation; the library is still growing.
+  contribution: |
+    Solo.
+  challenges: |
+    - KataGo scores are from Black's perspective and must be converted to the side to move; whole-board search drifts
+      to other areas, so the search is confined to the local region.
+    - The teacher's moves are force-evaluated and compared side by side with the engine's suggestions.
