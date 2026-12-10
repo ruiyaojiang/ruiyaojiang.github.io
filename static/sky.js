@@ -527,14 +527,16 @@
   var puffs = [], emitters = [], curl = [], puffSprites = [], puffGain = [];
   var smokeCap = 0, smokePar = 0;
   var smokeMx = 0, smokeMy = 0;     // mean drift of the puffs (subtracted, like the stars)
-  var SMOKE_FLOW = 1.35;            // the smoke rides the water a little faster than the stars
-  var SMOKE_OFF = 90;               // furthest a ripple may push a puff from its path
+  // Strength knobs (site owner's request): smoke motion +20%, pointer response +25%, click +35%.
+  var SMOKE_MOTION = 1.2, SMOKE_MOVE = 1.25, SMOKE_CLICK = 1.35;
+  var SMOKE_FLOW = 1.35 * SMOKE_MOTION; // the smoke rides the water a little faster than the stars
+  var SMOKE_OFF = 90 * SMOKE_CLICK; // furthest a ripple may push a puff from its path
   var LMAX = 4.5;                   // most a puff is drawn out into a thread
 
   // A second, finer field: shorter waves that turn faster, giving the curls inside the eddies.
   function makeCurl() {
     curl = [];
-    var K = 4, U = 8 * Math.sqrt(2 / K);
+    var K = 4, U = 8 * SMOKE_MOTION * Math.sqrt(2 / K);
     for (var i = 0; i < K; i++) {
       var lam = rand(150, 340);
       curl.push({
@@ -598,7 +600,7 @@
         fx: best[0], fy: best[1], x: W * best[0], y: H * best[1], ax: 0, ay: 0,
         wa: rand(0.08, 0.14), wf: rand(0.012, 0.025), wp: Math.random() * TAU, wq: Math.random() * TAU,
         h: h0, tn: sines(3), tf: rand(0.05, 0.1),
-        sp: rand(18, 30), js: rand(3, 7), br: sines(3), bt: rand(0.03, 0.07), w: rand(0.7, 1.3), acc: 0,
+        sp: rand(18, 30) * SMOKE_MOTION, js: rand(3, 7), br: sines(3), bt: rand(0.03, 0.07), w: rand(0.7, 1.3), acc: 0,
         hx: Math.cos(h0), hy: Math.sin(h0)
       });
     }
@@ -678,7 +680,7 @@
       var e = emitters[k];
       e.ax = W * (e.fx + e.wa * Math.sin(t * e.wf + e.wp));
       e.ay = H * (e.fy + e.wa * Math.sin(t * e.wf * 0.8 + e.wq));
-      var turn = 0.34 * (noise1(e.tn, t * e.tf) - 0.5);
+      var turn = 0.34 * SMOKE_MOTION * (noise1(e.tn, t * e.tf) - 0.5);
       var ddx = e.ax - e.x, ddy = e.ay - e.y, far = Math.hypot(ddx, ddy) / (0.12 * Math.hypot(W, H));
       if (far > 1) {
         var dh = Math.atan2(ddy, ddx) - e.h;
@@ -697,16 +699,17 @@
     // the moving air behind the ghost draws out a few faint wisps of its own, so the pointer is
     // answered even where no smoke was; a click lets a soft, curling breath loose
     if (ghost.on && gs > 40 && puffs.length < smokeCap * 1.2) {
-      ghostAcc += Math.min(gs, 700) / 20 * dt;
+      ghostAcc += Math.min(gs, 700) / 20 * SMOKE_MOVE * dt;
       while (ghostAcc >= 1) { ghostAcc -= 1; strayPuff(ghost.x, ghost.y, ghost.vx / gs, ghost.vy / gs, Math.min(36, gs * rand(0.03, 0.08)), 0.8, 1); }
     }
     for (k = 0; k < waves.length; k++) {
       q = waves[k];
       if (q.kind === 1 && !q.puffed) {
         q.puffed = true;
-        for (i = 0; i < 12; i++) {
-          var ang = TAU * (i + rand(-0.3, 0.3)) / 12;
-          strayPuff(q.x + gauss() * 8, q.y + gauss() * 8, Math.cos(ang), Math.sin(ang), rand(10, 26) * q.s, 0.8, 2.2);
+        var nb = Math.round(12 * SMOKE_CLICK);
+        for (i = 0; i < nb; i++) {
+          var ang = TAU * (i + rand(-0.3, 0.3)) / nb;
+          strayPuff(q.x + gauss() * 8, q.y + gauss() * 8, Math.cos(ang), Math.sin(ang), rand(10, 26) * q.s * SMOKE_CLICK, 0.8, 2.2);
         }
       }
     }
@@ -752,9 +755,9 @@
         if (s2 < 22500) {
           var gf = Math.exp(-s2 / 7200), sd = Math.sqrt(s2) + 1;
           var side = (gvx * sy - gvy * sx) > 0 ? 1 : -1;
-          p.ux += (gvx * 0.55 - sy / sd * side * gs * 0.35) * gf * p.sens * dt;
-          p.uy += (gvy * 0.55 + sx / sd * side * gs * 0.35) * gf * p.sens * dt;
-          p.e += gf * Math.min(1, gs / 500) * 0.9 * dt;
+          p.ux += (gvx * 0.55 - sy / sd * side * gs * 0.35) * gf * p.sens * SMOKE_MOVE * dt;
+          p.uy += (gvy * 0.55 + sx / sd * side * gs * 0.35) * gf * p.sens * SMOKE_MOVE * dt;
+          p.e += gf * Math.min(1, gs / 500) * 0.9 * SMOKE_MOVE * dt;
         }
       }
       // 3. ripples: a push outwards, turned into a swirl, and a thinning of the smoke
@@ -775,10 +778,10 @@
         var ox = ex / d, oy = ey / d, sw = p.sr + q.swirl * 2.2;
         var ax = ox - oy * sw, ay = oy + ox * sw;
         if (q.kind === 0) { ax += 0.5 * q.mx; ay += 0.5 * q.my; }
-        var kick = q.kind === 1 ? 300 : 140;
+        var kick = q.kind === 1 ? 300 * SMOKE_CLICK : 140 * SMOKE_MOVE;
         p.ux += ax * amp * kick * dt;
         p.uy += ay * amp * kick * dt;
-        p.e += amp * (q.kind === 1 ? 2.2 : 1.1) * dt;
+        p.e += amp * (q.kind === 1 ? 2.2 * SMOKE_CLICK : 1.1 * SMOKE_MOVE) * dt;
       }
       // 4. ease back: a soft, nearly critically damped spring; what was stirred has spread a little
       if (p.e > 0.002 || p.ox * p.ox + p.oy * p.oy > 0.01 || p.ux * p.ux + p.uy * p.uy > 0.01) {
