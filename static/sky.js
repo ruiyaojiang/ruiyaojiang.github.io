@@ -518,10 +518,11 @@
   // puffs and thin them for a while; the lazy ghost drags a wake through the smoke and draws out
   // a few faint wisps of its own; a click lets a soft breath loose; everything eases back.
   var SMOKE = {
-    home:    { n: 520, em: 6, gain: 0.8 },
-    project: { n: 380, em: 4, gain: 0.68 },
-    page:    { n: 460, em: 5, gain: 0.74 }
-  }[canvas.dataset.sky] || { n: 460, em: 5, gain: 0.74 };
+    // amount raised by ~30% (more puffs and sources, slightly denser) at the site owner's request
+    home:    { n: 676, em: 8, gain: 0.92 },
+    project: { n: 494, em: 5, gain: 0.8 },
+    page:    { n: 598, em: 7, gain: 0.86 }
+  }[canvas.dataset.sky] || { n: 598, em: 7, gain: 0.86 };
   var SS = 1 / 3;                   // smoke canvas resolution (canvas px per CSS px)
   var puffs = [], emitters = [], curl = [], puffSprites = [], puffGain = [];
   var smokeCap = 0, smokePar = 0;
