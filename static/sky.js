@@ -1,8 +1,10 @@
-// Background sky: a faint, unevenly scattered field of stars on a fixed canvas behind the page.
-// A few soft drifts and clusters over a sparse scatter, like a dim Milky Way.
-// The stars always float on a slow, water-like flow (eddies, no overall direction). The pointer
-// is followed lazily by an invisible "ghost" whose path sends soft ripples through the stars;
-// a click on the background sends a stronger one. No shapes are drawn, only the stars move.
+// Background sky on a fixed canvas behind the page, in two moods that follow the theme.
+// Dark theme: a faint, unevenly scattered field of stars, a few soft drifts and clusters over a
+// sparse scatter, like a dim Milky Way.
+// Light theme: thin, drifting wisps of pale smoke, like incense curling in still air.
+// Both always float on the same slow, water-like flow (eddies, no overall direction). The pointer
+// is followed lazily by an invisible "ghost" whose path sends soft ripples through the stars or
+// stirs the smoke; a click on the background sends a stronger one. No shapes are drawn.
 // The effect is intentionally always on, at full strength, for every visitor: at the site owner's
 // request it does not look at prefers-reduced-motion (there is no reduced mode).
 // Plain Canvas 2D, no dependencies. Colours come from the theme's CSS variables.
@@ -31,7 +33,8 @@
   var running = false, rafId = 0, lastDraw = 0;
   var scrollY0 = window.scrollY || 0;
   var DEPTH = 0.04;                 // scroll parallax of the whole sky
-  var active = 0;                   // stars currently displaced or glowing
+  var active = 0;                   // stars (or smoke puffs) currently displaced or glowing
+  var STARS_GAIN = 1.15;            // dark theme: star count relative to the original field
 
   function rand(a, b) { return a + Math.random() * (b - a); }
   function gauss() {
@@ -75,6 +78,7 @@
       hazeAlpha: dark ? 0.04 : 0.012     // peak opacity of the haze
     };
     sprites = rgb.map(makeSprite);
+    if (!dark) buildPuffSprites(ink, accent);
     if (W) buildHaze();
   }
   // Soft round halo, precomputed once per colour so stars never need their own gradient.
@@ -174,7 +178,8 @@
 
   function makeStars() {
     makeLayout();
-    var n = Math.round(Math.min(560, Math.max(160, W * H / 2300)) * PAGE.density);
+    // STARS_GAIN: 15% more stars than the original field, same character (dark theme only).
+    var n = Math.round(Math.min(560, Math.max(160, W * H / 2300)) * PAGE.density * STARS_GAIN);
     stars = [];
     for (var i = 0; i < n; i++) {
       var u = Math.random();
@@ -271,20 +276,29 @@
     }
   }
 
+  // Stars need every device pixel; the smoke is all soft edges, so in the light theme the canvas
+  // holds it at a third of the CSS resolution and the browser scales it up smoothly (cheap).
+  function sizeCanvas() {
+    var lo = colors && !colors.dark;
+    var cw = lo ? Math.ceil(W * SS) : Math.round(W * dpr), ch = lo ? Math.ceil(H * SS) : Math.round(H * dpr);
+    if (canvas.width !== cw) canvas.width = cw;
+    if (canvas.height !== ch) canvas.height = ch;
+  }
+
   function resize() {
     var w = window.innerWidth, h = window.innerHeight;
     var d = Math.min(2, window.devicePixelRatio || 1);
     if (w === W && h === H && d === dpr && stars.length) return;
     var oldW = W, oldH = H;
     W = w; H = h; dpr = d;
-    canvas.width = Math.round(W * dpr);
-    canvas.height = Math.round(H * dpr);
+    sizeCanvas();
     if (!stars.length || !oldW || Math.abs(W * H - oldW * oldH) > 0.3 * oldW * oldH) makeStars();
     else {
       stars.forEach(function (s) { s.x = s.x / oldW * W; s.y = s.y / oldH * H; });
       var b = layout.band; b.cx = b.cx / oldW * W; b.cy = b.cy / oldH * H;
       buildHaze();
     }
+    if (!colors.dark) sizeSmoke(oldW, oldH);
     draw(performance.now(), 0);
   }
 
@@ -443,6 +457,7 @@
 
   function draw(now, dt) {
     if (!colors) readColors();
+    if (!colors.dark) return drawSmoke(now, dt);
     var t = now / 1000;
     var gs = 0;
     if (dt > 0) gs = step(dt, t); else place();
@@ -491,6 +506,324 @@
     return gs;
   }
 
+  // ---- light theme: smoke ----------------------------------------------------
+  // On paper, dots read as specks, so the light theme shows the same water as smoke instead:
+  // a few unseen sources glide slowly about and breathe out soft puffs, leaving long ribbons.
+  // Each puff rides the same flow plus a finer field of short, slowly turning waves; it carries
+  // a little line element that the velocity gradient stretches and turns, so puffs are drawn out
+  // into threads along the ribbon, and the ribbons sway, fold and curl. Puffs grow and fade as
+  // they age, so the smoke is dense near a fresh trail and thin elsewhere. They are irregular
+  // blurred sprites drawn faintly on a canvas at a third of the CSS resolution, which the
+  // browser scales up smoothly, so every edge stays soft. Pointer ripples push and swirl the
+  // puffs and thin them for a while; the lazy ghost drags a wake through the smoke and draws out
+  // a few faint wisps of its own; a click lets a soft breath loose; everything eases back.
+  var SMOKE = {
+    home:    { n: 520, em: 6, gain: 0.8 },
+    project: { n: 380, em: 4, gain: 0.68 },
+    page:    { n: 460, em: 5, gain: 0.74 }
+  }[canvas.dataset.sky] || { n: 460, em: 5, gain: 0.74 };
+  var SS = 1 / 3;                   // smoke canvas resolution (canvas px per CSS px)
+  var puffs = [], emitters = [], curl = [], puffSprites = [], puffGain = [];
+  var smokeCap = 0, smokePar = 0;
+  var smokeMx = 0, smokeMy = 0;     // mean drift of the puffs (subtracted, like the stars)
+  var SMOKE_FLOW = 1.35;            // the smoke rides the water a little faster than the stars
+  var SMOKE_OFF = 90;               // furthest a ripple may push a puff from its path
+  var LMAX = 4.5;                   // most a puff is drawn out into a thread
+
+  // A second, finer field: shorter waves that turn faster, giving the curls inside the eddies.
+  function makeCurl() {
+    curl = [];
+    var K = 4, U = 8 * Math.sqrt(2 / K);
+    for (var i = 0; i < K; i++) {
+      var lam = rand(150, 340);
+      curl.push({
+        th: Math.random() * TAU, rot: rand(0.03, 0.07) * (Math.random() < 0.5 ? -1 : 1),
+        k: TAU / lam, w: rand(0.06, 0.14) * (Math.random() < 0.5 ? -1 : 1), ph: Math.random() * TAU,
+        u: U * rand(0.7, 1.3), bf: rand(0.05, 0.12), bp: Math.random() * TAU,
+        kx: 0, ky: 0, ux: 0, uy: 0, wt: 0
+      });
+    }
+  }
+  function prepCurl(t) {
+    for (var i = 0; i < curl.length; i++) {
+      var f = curl[i], a = f.th + f.rot * t, c = Math.cos(a), s = Math.sin(a);
+      var amp = f.u * (0.55 + 0.45 * Math.sin(t * f.bf + f.bp));
+      f.kx = c * f.k; f.ky = s * f.k;
+      f.ux = s * amp; f.uy = -c * amp;
+      f.wt = f.w * t + f.ph;
+    }
+  }
+
+  // Irregular soft puffs: a few overlapping blurred blobs, so no puff is a clean disc.
+  function buildPuffSprites(ink, accent) {
+    var tint = [0, 1, 2].map(function (i) { return ink[i] * 0.72 + accent[i] * 0.28; });
+    var grey = ink;
+    puffSprites = []; puffGain = [];
+    for (var v = 0; v < 6; v++) {
+      var c = v === 5 ? grey : tint, S = 32, sp = document.createElement("canvas");
+      sp.width = sp.height = S;
+      var g = sp.getContext("2d"), nb = 4 + (Math.random() * 4 | 0);
+      for (var b = 0; b < nb; b++) {
+        var bx = S / 2 + gauss() * 2.5, by = S / 2 + gauss() * 2, br = rand(4.5, 9.5);
+        var gr = g.createRadialGradient(bx, by, 0, bx, by, br);
+        gr.addColorStop(0, rgba(c, 0.5));
+        gr.addColorStop(0.45, rgba(c, 0.22));
+        gr.addColorStop(1, rgba(c, 0));
+        g.fillStyle = gr;
+        g.fillRect(0, 0, S, S);
+      }
+      var px = g.getImageData(0, 0, S, S).data, peak = 1;
+      for (var j = 3; j < px.length; j += 4) if (px[j] > peak) peak = px[j];
+      puffSprites.push(sp); puffGain.push(255 / peak);   // per-puff alpha is then the peak alpha
+    }
+  }
+
+  // The sources: each glides slowly along a smooth, wandering path around its own anchor (the
+  // anchors spread well apart and drift too), breathing out puffs as it goes, so every source
+  // leaves a long ribbon that the water then sways, stretches and curls.
+  function makeEmitters() {
+    emitters = [];
+    var pts = [];
+    for (var i = 0; i < SMOKE.em; i++) {
+      var best = null, bd = -1;
+      for (var c = 0; c < 12; c++) {                // best of a few candidates: spread out, not a grid
+        var cx = rand(0.12, 0.88), cy = rand(0.15, 0.85), md = 9;
+        for (var j = 0; j < pts.length; j++) md = Math.min(md, Math.hypot(cx - pts[j][0], (cy - pts[j][1]) * H / W));
+        if (md > bd) { bd = md; best = [cx, cy]; }
+      }
+      pts.push(best);
+      var h0 = Math.random() * TAU;
+      emitters.push({
+        fx: best[0], fy: best[1], x: W * best[0], y: H * best[1], ax: 0, ay: 0,
+        wa: rand(0.08, 0.14), wf: rand(0.012, 0.025), wp: Math.random() * TAU, wq: Math.random() * TAU,
+        h: h0, tn: sines(3), tf: rand(0.05, 0.1),
+        sp: rand(18, 30), js: rand(3, 7), br: sines(3), bt: rand(0.03, 0.07), w: rand(0.7, 1.3), acc: 0,
+        hx: Math.cos(h0), hy: Math.sin(h0)
+      });
+    }
+  }
+  function spawnPuff(e) {
+    // mostly fine threads; now and then a broad, very faint veil that fills the space between
+    var veil = Math.random() < 0.26, js = e.js * rand(0.75, 1.2);
+    puffs.push({
+      x: e.x + gauss() * (veil ? 12 : 4), y: e.y + gauss() * (veil ? 12 : 4),
+      jx: -e.hx * js, jy: -e.hy * js, jt: rand(2, 4),   // a little left behind, like a wake
+      age: 0, life: veil ? rand(22, 36) : rand(20, 34),
+      r0: veil ? rand(20, 34) : rand(9, 15), r1: veil ? rand(110, 190) : rand(30, 64),
+      a: veil ? rand(0.014, 0.026) : rand(0.026, 0.048), s: Math.random() < 0.15 ? 5 : (Math.random() * 5 | 0),
+      sp: rand(0.8, 1.2), el: veil ? rand(0.5, 0.8) : rand(1.0, 1.7), boost: 0,
+      lx: e.hx, ly: e.hy,                          // a short line element along the ribbon
+      ox: 0, oy: 0, ux: 0, uy: 0, e: 0,
+      sens: rand(0.5, 1.2), sr: rand(-0.7, 0.7), jit: gauss() * 9, ks: rand(0.5, 1.1)
+    });
+  }
+  // A lone wisp let loose by the pointer: thin, short-lived, carried off by its own small jet.
+  var ghostAcc = 0;
+  function strayPuff(x, y, dx, dy, js, a, z) {
+    var sw = rand(-0.6, 0.6), jx = (dx - dy * sw) * js, jy = (dy + dx * sw) * js;
+    puffs.push({
+      x: x + gauss() * 5, y: y + gauss() * 5, jx: jx, jy: jy, jt: rand(1.5, 3),
+      age: 0, life: rand(8, 15), r0: rand(9, 14) * z, r1: rand(30, 56) * z,
+      a: rand(0.026, 0.044) * a, s: Math.random() * 5 | 0,
+      sp: rand(0.8, 1.2), el: rand(1.0, 1.6) / Math.sqrt(z), boost: 0, lx: dx, ly: dy,
+      ox: 0, oy: 0, ux: 0, uy: 0, e: 0,
+      sens: rand(0.5, 1.2), sr: rand(-0.7, 0.7), jit: gauss() * 9, ks: rand(0.5, 1.1)
+    });
+  }
+  function sizeSmoke(oldW, oldH) {
+    smokeCap = Math.round(SMOKE.n * Math.min(1.25, Math.max(0.45, W * H / (1440 * 900))));
+    if (oldW && oldH && (oldW !== W || oldH !== H)) {
+      var fx = W / oldW, fy = H / oldH;
+      puffs.forEach(function (p) { p.x *= fx; p.y *= fy; });
+    }
+  }
+  function makeSmoke() {
+    if (!W) return;
+    sizeSmoke(0, 0);
+    makeEmitters();
+    puffs = []; smokeMx = smokeMy = 0;
+    smokePar = ((window.scrollY || 0) - scrollY0) * DEPTH;
+    // let the smoke develop for a while before it is first seen
+    var now = performance.now() / 1000;
+    for (var k = 0; k < 110; k++) stepSmoke(0.2, now - 22 + k * 0.2, true);
+  }
+
+  function stepSmoke(dt, t, quiet) {
+    var gs = quiet ? 0 : stepGhost(dt, t);
+    var i, k, p, q, nf = flow.length, nc = curl.length;
+    prepFlow(t, SMOKE_FLOW);
+    prepCurl(t);
+    // the ripples travel exactly as they do through the stars
+    var alive = [];
+    for (k = 0; k < waves.length; k++) {
+      q = waves[k];
+      q.age += dt;
+      q.r = q.c * q.age;
+      var fall = 1 - q.r / q.rmax;
+      q.env = fall > 0 ? q.s * fall * Math.sqrt(fall) * (1 - Math.exp(-q.age * 12)) : 0;
+      if (fall > 0) alive.push(q);
+    }
+    waves = alive;
+    // scroll parallax: the smoke shifts with the page a little, like the stars
+    var par = ((window.scrollY || 0) - scrollY0) * DEPTH, dpar = par - smokePar;
+    smokePar = par;
+
+    // the unseen sources glide on smooth curves: the heading turns at a gently varying rate, and
+    // eases back towards the source's (drifting) anchor when it strays too far
+    var base = smokeCap / 20 / Math.max(1, emitters.length), ne = emitters.length, k0 = Math.random() * ne | 0;
+    // (visited from a random one each frame, so when the budget is full no source is starved)
+    for (var ki = 0; ki < ne; ki++) {
+      k = (ki + k0) % ne;
+      var e = emitters[k];
+      e.ax = W * (e.fx + e.wa * Math.sin(t * e.wf + e.wp));
+      e.ay = H * (e.fy + e.wa * Math.sin(t * e.wf * 0.8 + e.wq));
+      var turn = 0.34 * (noise1(e.tn, t * e.tf) - 0.5);
+      var ddx = e.ax - e.x, ddy = e.ay - e.y, far = Math.hypot(ddx, ddy) / (0.12 * Math.hypot(W, H));
+      if (far > 1) {
+        var dh = Math.atan2(ddy, ddx) - e.h;
+        dh = Math.atan2(Math.sin(dh), Math.cos(dh));
+        turn += dh * Math.min(0.35, 0.12 * (far - 1) + 0.08);
+      }
+      e.h += turn * dt;
+      e.hx = Math.cos(e.h); e.hy = Math.sin(e.h);
+      e.x += e.sp * e.hx * dt; e.y += e.sp * e.hy * dt;
+      // breathing: puffs come in uneven bursts with quiet gaps, so the smoke is never uniform
+      var b = noise1(e.br, t * e.bt);
+      e.acc += base * e.w * (0.3 + 1.6 * b * b) * dt;
+      while (e.acc >= 1) { e.acc -= 1; if (puffs.length < smokeCap) spawnPuff(e); }
+    }
+
+    // the moving air behind the ghost draws out a few faint wisps of its own, so the pointer is
+    // answered even where no smoke was; a click lets a soft, curling breath loose
+    if (ghost.on && gs > 40 && puffs.length < smokeCap * 1.2) {
+      ghostAcc += Math.min(gs, 700) / 20 * dt;
+      while (ghostAcc >= 1) { ghostAcc -= 1; strayPuff(ghost.x, ghost.y, ghost.vx / gs, ghost.vy / gs, Math.min(36, gs * rand(0.03, 0.08)), 0.8, 1); }
+    }
+    for (k = 0; k < waves.length; k++) {
+      q = waves[k];
+      if (q.kind === 1 && !q.puffed) {
+        q.puffed = true;
+        for (i = 0; i < 12; i++) {
+          var ang = TAU * (i + rand(-0.3, 0.3)) / 12;
+          strayPuff(q.x + gauss() * 8, q.y + gauss() * 8, Math.cos(ang), Math.sin(ang), rand(10, 26) * q.s, 0.8, 2.2);
+        }
+      }
+    }
+    var gx = ghost.x, gy = ghost.y, gvx = ghost.vx, gvy = ghost.vy, stir = ghost.on && gs > 20;
+    var mvx = 0, mvy = 0, n = 0;
+    active = 0;
+    for (i = puffs.length - 1; i >= 0; i--) {
+      p = puffs[i];
+      p.age += dt;
+      var R = p.r1 * 1.6;
+      if (p.age >= p.life || p.x < -R || p.x > W + R || p.y < -R || p.y > H + R) {
+        puffs[i] = puffs[puffs.length - 1]; puffs.pop();
+        continue;
+      }
+      // 1. drift: the water plus its finer curls, without the mean
+      // (with the velocity gradient, which stretches and turns the puff like a bit of real smoke)
+      var vx = 0, vy = 0, cx = 0, cy = 0, gxx = 0, gxy = 0, gyx = 0, gyy = 0, ph, sn;
+      for (k = 0; k < nf; k++) {
+        var f = flow[k]; ph = f.kx * p.x + f.ky * p.y + f.wt;
+        var cs = Math.cos(ph); sn = -Math.sin(ph) * p.sp;
+        vx += f.ux * cs; vy += f.uy * cs;
+        gxx += f.ux * f.kx * sn; gxy += f.ux * f.ky * sn; gyx += f.uy * f.kx * sn; gyy += f.uy * f.ky * sn;
+      }
+      for (k = 0; k < nc; k++) {
+        var c = curl[k]; ph = c.kx * p.x + c.ky * p.y + c.wt;
+        var cc = Math.cos(ph); sn = -Math.sin(ph) * p.sp;
+        cx += c.ux * cc; cy += c.uy * cc;
+        gxx += c.ux * c.kx * sn; gxy += c.ux * c.ky * sn; gyx += c.uy * c.kx * sn; gyy += c.uy * c.ky * sn;
+      }
+      var lx = p.lx, ly = p.ly;
+      p.lx += (gxx * lx + gxy * ly) * dt; p.ly += (gyx * lx + gyy * ly) * dt;
+      var ll = Math.hypot(p.lx, p.ly);
+      if (ll > LMAX) { p.lx *= LMAX / ll; p.ly *= LMAX / ll; }
+      mvx += vx; mvy += vy; n++;
+      vx = (vx - smokeMx + cx) * p.sp; vy = (vy - smokeMy + cy) * p.sp;
+      var jf = Math.exp(-p.age / p.jt);
+      p.x += (vx + 0.25 * p.ux + p.jx * jf) * dt;
+      p.y += (vy + 0.25 * p.uy + p.jy * jf) * dt - dpar;
+      var px = p.x + p.ox, py = p.y + p.oy;
+      // 2. the ghost drags a soft wake through the smoke and sets it turning on either side
+      if (stir) {
+        var sx = px - gx, sy = py - gy, s2 = sx * sx + sy * sy;
+        if (s2 < 22500) {
+          var gf = Math.exp(-s2 / 7200), sd = Math.sqrt(s2) + 1;
+          var side = (gvx * sy - gvy * sx) > 0 ? 1 : -1;
+          p.ux += (gvx * 0.55 - sy / sd * side * gs * 0.35) * gf * p.sens * dt;
+          p.uy += (gvy * 0.55 + sx / sd * side * gs * 0.35) * gf * p.sens * dt;
+          p.e += gf * Math.min(1, gs / 500) * 0.9 * dt;
+        }
+      }
+      // 3. ripples: a push outwards, turned into a swirl, and a thinning of the smoke
+      for (k = 0; k < waves.length; k++) {
+        q = waves[k];
+        if (q.env < 0.004) continue;
+        var ex = px - q.x, ey = py - q.y, reach = q.r + q.w * 2.5;
+        if (ex > reach || ex < -reach || ey > reach || ey < -reach) continue;
+        var d2 = ex * ex + ey * ey;
+        if (d2 > reach * reach) continue;
+        var d = Math.sqrt(d2) + 1e-3;
+        var dc = (ex * q.ca + ey * q.sa) / d;
+        var u = (d - q.r - p.jit - q.na * (2 * dc * dc - 1)) / (q.w * 1.4);
+        if (u > 3 || u < -3) continue;
+        var g = Math.exp(-u * u);
+        if (q.kind === 0 && d < 12) g *= d / 12;
+        var amp = q.env * g * p.sens;
+        var ox = ex / d, oy = ey / d, sw = p.sr + q.swirl * 2.2;
+        var ax = ox - oy * sw, ay = oy + ox * sw;
+        if (q.kind === 0) { ax += 0.5 * q.mx; ay += 0.5 * q.my; }
+        var kick = q.kind === 1 ? 300 : 140;
+        p.ux += ax * amp * kick * dt;
+        p.uy += ay * amp * kick * dt;
+        p.e += amp * (q.kind === 1 ? 2.2 : 1.1) * dt;
+      }
+      // 4. ease back: a soft, nearly critically damped spring; what was stirred has spread a little
+      if (p.e > 0.002 || p.ox * p.ox + p.oy * p.oy > 0.01 || p.ux * p.ux + p.uy * p.uy > 0.01) {
+        active++;
+        var kk = 0.45 * p.ks, dmp = 1.7 * Math.sqrt(kk);
+        p.ux += (-kk * p.ox - dmp * p.ux) * dt;
+        p.uy += (-kk * p.oy - dmp * p.uy) * dt;
+        p.ox += p.ux * dt; p.oy += p.uy * dt;
+        var o = Math.hypot(p.ox, p.oy);
+        if (o > SMOKE_OFF) { p.ox *= SMOKE_OFF / o; p.oy *= SMOKE_OFF / o; p.ux *= 0.7; p.uy *= 0.7; }
+        p.boost += p.e * 0.08 * dt;
+        p.e *= Math.exp(-dt / 1.8);
+        if (p.e > 1.2) p.e = 1.2;
+      } else { p.ox = p.oy = p.ux = p.uy = p.e = 0; }
+    }
+    if (n) { smokeMx = mvx / n; smokeMy = mvy / n; }
+    return gs;
+  }
+
+  function drawSmoke(now, dt) {
+    var gs = dt > 0 ? stepSmoke(dt, now / 1000) : 0;
+    var g = ctx;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.globalAlpha = 1;
+    g.clearRect(0, 0, canvas.width, canvas.height);
+    for (var i = 0; i < puffs.length; i++) {
+      var p = puffs[i], f = p.age / p.life;
+      var rise = f < 0.12 ? f / 0.12 : 1, fade = f > 0.45 ? 1 - (f - 0.45) / 0.55 : 1;
+      var prof = rise * rise * (3 - 2 * rise) * fade * fade * (3 - 2 * fade);
+      var e = p.e > 1 ? 1 : p.e;
+      var a = p.a * SMOKE.gain * prof * (1 - 0.7 * e) / (1 + 2.5 * p.boost);
+      if (a < 0.002) continue;
+      var r = (p.r0 + (p.r1 - p.r0) * Math.pow(f, 0.6)) * (1 + 0.35 * e + p.boost) * SS;
+      // drawn out along its line element and thinner across it (smoke keeps its area)
+      var ll = Math.hypot(p.lx, p.ly) || 1, dx = p.lx / ll, dy = p.ly / ll;
+      var el = ll * p.el, th = Math.max(0.3, 1 / Math.sqrt(el));
+      if (el < 1) el = 1;
+      g.globalAlpha = Math.min(1, a * puffGain[p.s]);
+      g.setTransform(dx * el, dy * el, -dy * th, dx * th, (p.x + p.ox) * SS, (p.y + p.oy) * SS);
+      g.drawImage(puffSprites[p.s], -r, -r, r * 2, r * 2);
+    }
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.globalAlpha = 1;
+    return gs;
+  }
+
   // ---- scheduling ----------------------------------------------------------
   // The stars always drift, so the sky always animates while the tab is visible: ~30 fps for the
   // calm flow, up to 60 fps while ripples travel, nothing while the tab is hidden.
@@ -519,12 +852,24 @@
     rafId = 0; lastDraw = 0;
   }
 
-  function retheme() { readColors(); draw(performance.now(), 0); }
+  // Theme switch: re-read the colours; entering the light theme starts a fresh smoke field
+  // (already drifting, so it never appears as a blank page), entering the dark one the stars.
+  function retheme() {
+    var was = colors ? colors.dark : null;
+    readColors();
+    sizeCanvas();
+    if (!colors.dark && (was !== false || !puffs.length)) makeSmoke();
+    lastDraw = 0;
+    draw(performance.now(), 0);
+    wake();
+  }
 
   function start() {
     makeFlow();
+    makeCurl();
     readColors();
     resize();
+    if (!colors.dark) { makeSmoke(); draw(performance.now(), 0); }
     window.addEventListener("resize", resize, { passive: true });
     new MutationObserver(retheme).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
     if (darkQuery.addEventListener) darkQuery.addEventListener("change", retheme);

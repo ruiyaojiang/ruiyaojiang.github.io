@@ -210,3 +210,13 @@ def test_background_sky_on_every_site_page_only(built):
     code = "\n".join(l for l in js.splitlines() if not l.lstrip().startswith("//"))
     assert "prefers-reduced-motion" not in code and "reduce" not in code
     assert "__sky" not in js  # no debug hooks shipped
+    # dark theme: the star field, 15% denser than the original; light theme: drifting smoke
+    assert "STARS_GAIN = 1.15" in js and "* STARS_GAIN" in js
+    assert "function drawSmoke" in js and "function stepSmoke" in js and "function makeSmoke" in js
+    assert "if (!colors.dark) return drawSmoke(now, dt);" in js
+    # the smoke rides the same flow and the same ripples as the stars
+    assert re.search(r"function stepSmoke[\s\S]*prepFlow\(t, SMOKE_FLOW\)[\s\S]*waves", js)
+    # a theme switch at runtime re-reads the colours, resizes the canvas and restarts the smoke
+    retheme = re.search(r"function retheme\(\) \{([\s\S]*?)\n  \}", js).group(1)
+    assert "readColors()" in retheme and "sizeCanvas()" in retheme and "makeSmoke()" in retheme
+    assert 'new MutationObserver(retheme).observe(root, { attributes: true, attributeFilter: ["data-theme"] })' in js
