@@ -85,10 +85,11 @@ method:
 go:
   title: {zh: 围棋与业余爱好, en: Go and hobbies}
   body:
-    zh: '围棋是我坚持最久的爱好：下了约 20 年，中国业余 5 段，欧洲 EGD 2 段（离 3 段只差 3 分），平时会在慕尼黑周边参加业余比赛。围棋也连着我的技术经历：我在星阵围棋（Golaxy）做过 NLP 工程师，业余时间用 KataGo 做了一个带局部评估的<a href="{prefix}/projects/go-joseki/">AI 定式库</a>。'
+    zh: '围棋是我坚持最久的爱好：下了约 20 年，中国业余 5 段，欧洲约 3 段，平时会在慕尼黑周边参加业余比赛；2023 年起每一届欧洲围棋大会（EGC）都参加了。围棋也连着我的技术经历：我在星阵围棋（Golaxy）做过 NLP 工程师，业余时间用 KataGo 做了一个带局部评估的<a href="{prefix}/projects/go-joseki/">AI 定式库</a>。'
     en: >-
-      Go is the hobby I have kept up longest: about 20 years of play, Chinese amateur 5-dan, and 2-dan on the European
-      EGD rating list, three points short of 3-dan. I play amateur tournaments around Munich. Go also runs through my
+      Go is the hobby I have kept up longest: about 20 years of play, Chinese amateur 5-dan and about 3-dan in Europe.
+      I play amateur tournaments around Munich and have not missed a European Go Congress (EGC) since 2023. Go also
+      runs through my
       technical work: I was an NLP engineer at Golaxy, an AI-for-Go company, and in my spare time I built an
       <a href="{prefix}/projects/go-joseki/">AI joseki library</a> with local KataGo evaluation.
   records:
