@@ -1,7 +1,7 @@
-{# An animated GIF; under prefers-reduced-motion the browser shows the still poster instead. #}
+{# An animated GIF, shown to every visitor regardless of system motion settings (site owner's request). #}
 {% macro anim(x, alt='', lazy=true) %}
 {% set d = media_dims(x) %}
-{% if x.poster %}<picture><source media="(prefers-reduced-motion: reduce)" srcset="/{{ x.poster }}">{% endif %}<img{% if lazy %} loading="lazy"{% else %} fetchpriority="high"{% endif %} decoding="async" src="/{{ x.src }}" alt="{{ alt }}"{% if d %} width="{{ d[0] }}" height="{{ d[1] }}"{% endif %}>{% if x.poster %}</picture>{% endif %}
+<img{% if lazy %} loading="lazy"{% else %} fetchpriority="high"{% endif %} decoding="async" src="/{{ x.src }}" alt="{{ alt }}"{% if d %} width="{{ d[0] }}" height="{{ d[1] }}"{% endif %}>
 {% endmacro %}
 
 {% macro card(p, prefix, lang, heading='h3') %}

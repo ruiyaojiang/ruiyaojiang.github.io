@@ -2,7 +2,7 @@
 {% import "site/macros.html" as m with context %}
 {% block title %}{{ profile.name|t }} · {{ profile.headline|t }}{% endblock %}
 {% block description %}{{ profile.positioning|t }}{% endblock %}
-{% block preload %}{% if hero_m and hero_m.kind == 'gif' %}<link rel="preload" href="/{{ hero_m.src }}" as="image" fetchpriority="high" media="(prefers-reduced-motion: no-preference)">{% elif hero_m %}<link rel="preload" href="/{{ hero_m.poster }}" as="image" fetchpriority="high">{% endif %}{% endblock %}
+{% block preload %}{% if hero_m and hero_m.kind == 'gif' %}<link rel="preload" href="/{{ hero_m.src }}" as="image" fetchpriority="high">{% elif hero_m %}<link rel="preload" href="/{{ hero_m.poster }}" as="image" fetchpriority="high">{% endif %}{% endblock %}
 {% block head %}<script type="application/ld+json">{{ person_ld }}</script>{% endblock %}
 {% block main %}
 <section class="wrap hero">

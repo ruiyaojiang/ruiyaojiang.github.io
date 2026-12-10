@@ -64,12 +64,15 @@ def test_no_page_uses_video(built):
     assert not hits, hits
 
 
-def test_animations_fall_back_to_their_poster_for_reduced_motion(built):
+def test_animations_always_play_regardless_of_motion_settings(built):
     _, out = built
     html = (out / "index.html").read_text(encoding="utf8")
     hero = re.search(r'<a [^>]*class="hero-frame"[^>]*>(.*?)</a>', html, re.S).group(1)
-    assert '<source media="(prefers-reduced-motion: reduce)"' in hero and ".gif" in hero
-    assert 'loading="lazy"' not in hero
+    assert ".gif" in hero and 'loading="lazy"' not in hero
+    for f in out.rglob("*.html"):
+        assert "prefers-reduced-motion" not in f.read_text(encoding="utf8"), f
+    assert "prefers-reduced-motion" not in (ROOT / "static" / "site.css").read_text(encoding="utf8")
+    assert "prefers-reduced-motion" not in (ROOT / "static" / "site.js").read_text(encoding="utf8")
 
 
 def test_email_not_in_plain_html(built):
@@ -206,7 +209,4 @@ def test_background_sky_on_every_site_page_only(built):
     # branch on prefers-reduced-motion at all, and the global reduced-motion CSS must spare it
     code = "\n".join(l for l in js.splitlines() if not l.lstrip().startswith("//"))
     assert "prefers-reduced-motion" not in code and "reduce" not in code
-    rm = css[css.index("@media (prefers-reduced-motion: reduce)"):]
-    rm = rm[:rm.index("}\n}")]
-    assert ":not(.sky)" in rm
     assert "__sky" not in js  # no debug hooks shipped

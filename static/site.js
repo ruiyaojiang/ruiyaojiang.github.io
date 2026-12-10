@@ -48,9 +48,8 @@
   if (chips.length && location.hash) applyFilter(location.hash.slice(1));
 
   // Videos load nothing until they scroll into view, play while visible, pause when not.
-  var reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var vids = document.querySelectorAll("video[data-autoplay]");
-  if (!reduce && "IntersectionObserver" in window) {
+  if ("IntersectionObserver" in window) {
     var io = new IntersectionObserver(function (entries) {
       entries.forEach(function (e) {
         var v = e.target;

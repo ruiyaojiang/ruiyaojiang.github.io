@@ -302,10 +302,6 @@ figcaption { font-size: .84rem; line-height: 1.5; color: var(--ink2); margin-top
   .meta { flex-direction: column; align-items: flex-start; gap: 2px; }
   .meta > * + *::before { content: none; }
 }
-@media (prefers-reduced-motion: reduce) {
-  *:not(.sky), *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
-  .card:hover { transform: none; }
-}
 @media print { .topbar, .foot, .pager, .chips, .sky { display: none; } }
 
 /* Go and hobbies (About) */
