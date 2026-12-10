@@ -3,6 +3,8 @@
 // The stars always float on a slow, water-like flow (eddies, no overall direction). The pointer
 // is followed lazily by an invisible "ghost" whose path sends soft ripples through the stars;
 // a click on the background sends a stronger one. No shapes are drawn, only the stars move.
+// The effect is intentionally always on, at full strength, for every visitor: at the site owner's
+// request it does not look at prefers-reduced-motion (there is no reduced mode).
 // Plain Canvas 2D, no dependencies. Colours come from the theme's CSS variables.
 (function () {
   var canvas = document.querySelector("canvas.sky");
@@ -12,8 +14,6 @@
 
   var root = document.documentElement;
   var darkQuery = matchMedia("(prefers-color-scheme: dark)");
-  var motionQuery = matchMedia("(prefers-reduced-motion: reduce)");
-  var reduce = motionQuery.matches;
 
   // Per-page character: same feel everywhere, slightly different density and tint.
   var PAGE = {
@@ -347,44 +347,28 @@
   }
 
   // ---- simulation and drawing ----------------------------------------------
-  // Reduced motion: the sky does not freeze (a completely dead background was felt as broken),
-  // but everything becomes much slower and softer: the flow runs at a small fraction of its speed
-  // (~1 px/s), the pointer and clicks only make a small, slow, heavily damped swell instead of
-  // travelling waves, there is no shimmer, and the twinkle is shallower.
-  function M() {
-    return reduce
-      ? { flow: 0.15, push: 0.35, bright: 0.35, maxoff: 9, damp: 2.4, spark: 0 }
-      : { flow: 1, push: 1, bright: 1, maxoff: 46, damp: 1.25, spark: 1 };
-  }
+  var MAXOFF = 46;                   // furthest a ripple may push a star from its place
+  var DAMP = 1.25;                   // spring damping (relative to critical): soft swing back
   var MARGIN = 24;                   // stars leave the view this far before wrapping round
   function wrapM(v, m) { return ((v + MARGIN) % (m + 2 * MARGIN) + m + 2 * MARGIN) % (m + 2 * MARGIN) - MARGIN; }
 
   function step(dt, t) {
-    var mode = M();
     var gs = stepGhost(dt, t);
     var i, k, s, q, n = stars.length, nf = flow.length;
-    prepFlow(t, mode.flow);
+    prepFlow(t, 1);
     // advance the waves
     var alive = [];
     for (k = 0; k < waves.length; k++) {
       q = waves[k];
       q.age += dt;
-      if (reduce) {
-        // a slow local swell: grows, then fades where it is
-        q.r = q.kind === 1 ? 200 : 120;
-        q.env = q.s * (1 - Math.exp(-q.age * 2)) * Math.exp(-q.age / (q.kind === 1 ? 1.6 : 1.1));
-        if (q.env > 0.01 || q.age < 0.4) alive.push(q);
-      } else {
-        q.r = q.c * q.age;
-        var fall = 1 - q.r / q.rmax;
-        q.env = fall > 0 ? q.s * fall * Math.sqrt(fall) * (1 - Math.exp(-q.age * 12)) : 0;
-        if (fall > 0) alive.push(q);
-      }
+      q.r = q.c * q.age;
+      var fall = 1 - q.r / q.rmax;
+      q.env = fall > 0 ? q.s * fall * Math.sqrt(fall) * (1 - Math.exp(-q.age * 12)) : 0;
+      if (fall > 0) alive.push(q);
     }
     waves = alive;
     var sy = (window.scrollY || 0) - scrollY0;
-    var par = reduce ? 0 : sy * DEPTH;
-    var maxoff = mode.maxoff, push = mode.push, bright = mode.bright;
+    var par = sy * DEPTH;
     var mvx = 0, mvy = 0;
     active = 0;
     for (i = 0; i < n; i++) {
@@ -406,23 +390,18 @@
         q = waves[k];
         if (q.env < 0.004) continue;
         var ex = px + s.ox - q.x, ey = py + s.oy - q.y;
-        var reach = reduce ? q.r : q.r + q.w * 2.5;
+        var reach = q.r + q.w * 2.5;
         if (ex > reach || ex < -reach || ey > reach || ey < -reach) continue;
         var d2 = ex * ex + ey * ey;
         if (d2 > reach * reach) continue;
-        var d = Math.sqrt(d2) + 1e-3, g;
-        if (reduce) {
-          g = 1 - d2 / (q.r * q.r); g *= g;
-          if (g <= 0) continue;
-        } else {
-          // the front: a soft ring at radius r, made uneven by the star's own jitter and a
-          // two-lobed wobble of the wave, so it never reads as a perfect circle
-          var dc = (ex * q.ca + ey * q.sa) / d;
-          var u = (d - q.r - s.jit - q.na * (2 * dc * dc - 1)) / q.w;
-          if (u > 3 || u < -3) continue;
-          g = Math.exp(-u * u);
-          if (q.kind === 0 && d < 12) g *= d / 12;  // no kick exactly at the source
-        }
+        var d = Math.sqrt(d2) + 1e-3;
+        // the front: a soft ring at radius r, made uneven by the star's own jitter and a
+        // two-lobed wobble of the wave, so it never reads as a perfect circle
+        var dc = (ex * q.ca + ey * q.sa) / d;
+        var u = (d - q.r - s.jit - q.na * (2 * dc * dc - 1)) / q.w;
+        if (u > 3 || u < -3) continue;
+        var g = Math.exp(-u * u);
+        if (q.kind === 0 && d < 12) g *= d / 12;  // no kick exactly at the source
         var amp = q.env * g * s.sens;
         // outward, turned by the star's temperament and the wave's swirl; trail waves also carry
         // a little of the pointer's direction, like a wake
@@ -430,20 +409,20 @@
         var sw = s.sr + q.swirl;
         var ax = ox - oy * sw, ay = oy + ox * sw;
         if (q.kind === 0) { ax += 0.35 * q.mx; ay += 0.35 * q.my; }
-        var kick = (q.kind === 1 ? 210 : 120) * push;
+        var kick = q.kind === 1 ? 210 : 120;
         s.ux += ax * amp * kick * dt;
         s.uy += ay * amp * kick * dt;
-        s.e += amp * (q.kind === 1 ? 2.6 + 3 * s.spark * mode.spark : 1.6) * bright * dt;
+        s.e += amp * (q.kind === 1 ? 2.6 + 3 * s.spark : 1.6) * dt;
       }
       // 3. settle back into the flow: an underdamped spring, so stars swing back softly
       if (s.e > 0.002 || s.ox * s.ox + s.oy * s.oy > 0.01 || s.ux * s.ux + s.uy * s.uy > 0.01) {
         active++;
-        var kk = s.ks, cc = mode.damp * Math.sqrt(kk);
+        var kk = s.ks, cc = DAMP * Math.sqrt(kk);
         s.ux += (-kk * s.ox - cc * s.ux) * dt;
         s.uy += (-kk * s.oy - cc * s.uy) * dt;
         s.ox += s.ux * dt; s.oy += s.uy * dt;
         var o = Math.hypot(s.ox, s.oy);
-        if (o > maxoff) { s.ox *= maxoff / o; s.oy *= maxoff / o; s.ux *= 0.7; s.uy *= 0.7; }
+        if (o > MAXOFF) { s.ox *= MAXOFF / o; s.oy *= MAXOFF / o; s.ux *= 0.7; s.uy *= 0.7; }
         s.e *= Math.exp(-dt / 1.4);
         if (s.e > 1.2) s.e = 1.2;
       } else { s.ox = s.oy = s.ux = s.uy = s.e = 0; }
@@ -455,7 +434,7 @@
   }
 
   function place() {
-    var par = reduce ? 0 : ((window.scrollY || 0) - scrollY0) * DEPTH;
+    var par = ((window.scrollY || 0) - scrollY0) * DEPTH;
     for (var j = 0; j < stars.length; j++) {
       var s = stars[j];
       s.px = wrapM(s.x + s.fx, W); s.py = wrapM(s.y + s.fy - par, H);
@@ -472,18 +451,17 @@
 
     // haze: fixed to the layout, follows only the scroll parallax
     if (haze) {
-      var hy = wrap(-(reduce ? 0 : (window.scrollY || 0) - scrollY0) * DEPTH, H);
+      var hy = wrap(-((window.scrollY || 0) - scrollY0) * DEPTH, H);
       ctx.globalAlpha = hazeGain;
       ctx.imageSmoothingEnabled = true;
       ctx.drawImage(haze, 0, hy - H, W, H); ctx.drawImage(haze, 0, hy, W, H);
     }
 
     var base = colors.starAlpha, curG = -1, n = stars.length, s, i;
-    var twd = reduce ? 0.5 : 1;
     var halos = null;
     for (i = 0; i < n; i++) {
       s = stars[i];
-      var tw = 1 - twd * s.td * (0.5 + 0.5 * Math.sin(t * s.tw * TAU + s.ph)) * (0.6 + 0.4 * Math.sin(t * s.tw2 * TAU + s.ph2));
+      var tw = 1 - s.td * (0.5 + 0.5 * Math.sin(t * s.tw * TAU + s.ph)) * (0.6 + 0.4 * Math.sin(t * s.tw2 * TAU + s.ph2));
       var e = s.e > 1 ? 1 : s.e;
       var a = base * s.a * tw * (1 + e * 1.6);
       if (a > 0.95) a = 0.95;
@@ -501,7 +479,7 @@
       for (var h = 0; h < halos.length; h++) {
         s = stars[halos[h]];
         var e2 = s.e > 1 ? 1 : s.e;
-        var tw2 = 1 - twd * s.td * (0.5 + 0.5 * Math.sin(t * s.tw * TAU + s.ph));
+        var tw2 = 1 - s.td * (0.5 + 0.5 * Math.sin(t * s.tw * TAU + s.ph));
         var ha = colors.haloAlpha * (s.halo ? s.a : 0) * tw2 + colors.haloAlpha * 1.1 * e2 * s.a;
         if (ha < 0.004) continue;
         var R = (s.halo ? 5 : 3.5) * s.r * (1.6 + e2 * 1.8);
@@ -526,7 +504,7 @@
       lastDraw = now;
       var gs = draw(now, dt);
       var lag = ghost.on ? Math.hypot(ptr.x - ghost.x, ptr.y - ghost.y) : 0;
-      busy = !reduce && (waves.length > 0 || active > 0 || gs > 3 || lag > 30);
+      busy = (waves.length > 0 || active > 0 || gs > 3 || lag > 30);
     }
     rafId = requestAnimationFrame(frame);
   }
@@ -550,10 +528,6 @@
     window.addEventListener("resize", resize, { passive: true });
     new MutationObserver(retheme).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
     if (darkQuery.addEventListener) darkQuery.addEventListener("change", retheme);
-    if (motionQuery.addEventListener) motionQuery.addEventListener("change", function (e) {
-      reduce = e.matches; waves = [];
-      stars.forEach(function (s) { s.ox = s.oy = s.ux = s.uy = s.e = 0; });
-    });
     window.addEventListener("pointermove", onMove, { passive: true });
     window.addEventListener("pointerdown", onDown, { passive: true });
     document.addEventListener("visibilitychange", function () { if (document.hidden) sleep(); else wake(); });

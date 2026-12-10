@@ -303,7 +303,7 @@ figcaption { font-size: .84rem; line-height: 1.5; color: var(--ink2); margin-top
   .meta > * + *::before { content: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+  *:not(.sky), *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
   .card:hover { transform: none; }
 }
 @media print { .topbar, .foot, .pager, .chips, .sky { display: none; } }
