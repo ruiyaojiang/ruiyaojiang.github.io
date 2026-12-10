@@ -3,72 +3,93 @@ order: 90
 group: agents
 period: "2026.11"
 role: {zh: 独立完成, en: Solo}
-stack: [RAG, LLM, Agents, Vector database, Embeddings, Knowledge extraction, Evaluation]
+stack: [RAG, LLM, Agents, Vector database, Embeddings, Multi-model evaluation, Knowledge extraction, Evaluation]
 card:
-  - {zh: 把非结构化文档变成结构化、可溯源的知识, en: "Turns unstructured documents into structured, source-linked knowledge"}
-  - {zh: 按向量相似度检索证据，并用评测闭环确保回答有据可依, en: "Retrieves evidence by vector similarity, with an evaluation loop that keeps answers grounded"}
+  - {zh: 把非结构化文档变成结构化、可溯源的知识；每条结论都带着指向原文的引用, en: "Turns unstructured documents into structured, source-linked knowledge; every claim carries a citation back to the source document"}
+  - {zh: 多个模型分别评估匹配度、给出置信度并标出缺失信息，规则校验守住最后一道关, en: "Several models assess the fit, report their confidence and flag missing information, with a rule check as the last word"}
 diagram:
   - nodes:
       - {t: {zh: 文档, en: Documents}}
       - {t: {zh: 知识抽取, en: Knowledge extraction}, s: {zh: 结构化记录，每条都保留出处, en: "structured records, each with its source"}}
-      - {t: {zh: 向量检索, en: Vector retrieval}, s: {zh: 嵌入 + 相似度打分, en: embeddings + similarity scoring}, hot: true}
-      - {t: {zh: LLM 智能体, en: LLM agent}, s: {zh: 只依据检索到的证据作答, en: answers from retrieved evidence only}}
-    down: {zh: 评测闭环：在人工核对过的参考集上检验回答与检索；薄弱环节反馈回抽取和检索, en: "evaluation loop: answers and retrieval are checked against a hand-verified reference set; weak spots feed back into extraction and retrieval"}
+      - {t: {zh: 向量检索, en: Vector retrieval}, s: {zh: 嵌入 + 相似度打分, en: embeddings + similarity scoring}}
+      - {t: {zh: 多模型评估, en: Multi-model assessment}, s: {zh: 匹配判断、置信度、分级，结论带引用, en: "fit, confidence and classification, with citations"}, hot: true}
+      - {t: {zh: 规则校验, en: Rule check}, s: {zh: 关键信息缺失时不放行, en: never passes a missing critical fact}}
+    down: {zh: 缺失的信息变成具体问题；回答带来源入库，重新评估后显示哪些判断发生了变化, en: "missing facts become precise questions; answers are stored with their source, and a re-run shows which judgements changed"}
 media:
   - kind: gif
-    src: assets/media/knowledge-retrieval/knowledge_extraction.gif
-    poster: assets/media/knowledge-retrieval/knowledge_extraction.jpg
-    frames: [assets/media/knowledge-retrieval/knowledge_extraction_fs/f1.jpg, assets/media/knowledge-retrieval/knowledge_extraction_fs/f2.jpg, assets/media/knowledge-retrieval/knowledge_extraction_fs/f3.jpg, assets/media/knowledge-retrieval/knowledge_extraction_fs/f4.jpg]
+    src: {zh: assets/media/knowledge-retrieval/multi_model_assessment_zh.gif, en: assets/media/knowledge-retrieval/multi_model_assessment.gif}
+    poster: {zh: assets/media/knowledge-retrieval/multi_model_assessment_zh.jpg, en: assets/media/knowledge-retrieval/multi_model_assessment.jpg}
+    frames: {zh: [assets/media/knowledge-retrieval/multi_model_assessment_zh_fs/f1.jpg, assets/media/knowledge-retrieval/multi_model_assessment_zh_fs/f2.jpg, assets/media/knowledge-retrieval/multi_model_assessment_zh_fs/f3.jpg, assets/media/knowledge-retrieval/multi_model_assessment_zh_fs/f4.jpg, assets/media/knowledge-retrieval/multi_model_assessment_zh_fs/f5.jpg], en: [assets/media/knowledge-retrieval/multi_model_assessment_fs/f1.jpg, assets/media/knowledge-retrieval/multi_model_assessment_fs/f2.jpg, assets/media/knowledge-retrieval/multi_model_assessment_fs/f3.jpg, assets/media/knowledge-retrieval/multi_model_assessment_fs/f4.jpg, assets/media/knowledge-retrieval/multi_model_assessment_fs/f5.jpg]}
     wide: true
-    caption: {zh: 知识抽取：从文档中抽出结构化字段，每个字段都能追溯到原文出处（占位示例内容）, en: "Knowledge extraction: structured fields pulled from a document, each traceable to its passage (placeholder content)"}
+    caption: {zh: "多模型评估：一键评估多个候选，各模型（Model A / B / C）的结论实时出现；打开其中一项，可以看到每个模型的结论与置信度、综合结论，以及规则校验因关键信息缺失而改判的原因（中性占位数据）", en: "Multi-model assessment: several candidates are assessed at once and each model's verdict (Model A / B / C) arrives live; one result shows every model's verdict and confidence, the consensus, and why the rule check held it back because a critical fact is missing (neutral placeholder data)"}
   - kind: gif
-    src: assets/media/knowledge-retrieval/evidence_retrieval.gif
-    poster: assets/media/knowledge-retrieval/evidence_retrieval.jpg
-    frames: [assets/media/knowledge-retrieval/evidence_retrieval_fs/f1.jpg, assets/media/knowledge-retrieval/evidence_retrieval_fs/f2.jpg, assets/media/knowledge-retrieval/evidence_retrieval_fs/f3.jpg, assets/media/knowledge-retrieval/evidence_retrieval_fs/f4.jpg]
-    caption: {zh: 证据检索：按相似度排序的段落，回答中的每一处引用都指回对应证据（占位示例内容）, en: "Evidence retrieval: passages ranked by similarity, and every citation in the answer points back to its evidence (placeholder content)"}
+    src: {zh: assets/media/knowledge-retrieval/source_citations_zh.gif, en: assets/media/knowledge-retrieval/source_citations.gif}
+    poster: {zh: assets/media/knowledge-retrieval/source_citations_zh.jpg, en: assets/media/knowledge-retrieval/source_citations.jpg}
+    frames: {zh: [assets/media/knowledge-retrieval/source_citations_zh_fs/f1.jpg, assets/media/knowledge-retrieval/source_citations_zh_fs/f2.jpg, assets/media/knowledge-retrieval/source_citations_zh_fs/f3.jpg, assets/media/knowledge-retrieval/source_citations_zh_fs/f4.jpg, assets/media/knowledge-retrieval/source_citations_zh_fs/f5.jpg], en: [assets/media/knowledge-retrieval/source_citations_fs/f1.jpg, assets/media/knowledge-retrieval/source_citations_fs/f2.jpg, assets/media/knowledge-retrieval/source_citations_fs/f3.jpg, assets/media/knowledge-retrieval/source_citations_fs/f4.jpg, assets/media/knowledge-retrieval/source_citations_fs/f5.jpg]}
+    caption: {zh: "引用可追溯：模型推理中的每一处论断都带编号引用，悬停即显示支撑它的原文片段，点击直接打开来源文档并高亮对应段落", en: "Citations you can check: every claim in the model's reasoning carries a numbered citation; hovering shows the supporting passage, and a click opens the source document with that passage highlighted"}
+  - kind: gif
+    src: {zh: assets/media/knowledge-retrieval/missing_info_rerun_zh.gif, en: assets/media/knowledge-retrieval/missing_info_rerun.gif}
+    poster: {zh: assets/media/knowledge-retrieval/missing_info_rerun_zh.jpg, en: assets/media/knowledge-retrieval/missing_info_rerun.jpg}
+    frames: {zh: [assets/media/knowledge-retrieval/missing_info_rerun_zh_fs/f1.jpg, assets/media/knowledge-retrieval/missing_info_rerun_zh_fs/f2.jpg, assets/media/knowledge-retrieval/missing_info_rerun_zh_fs/f3.jpg, assets/media/knowledge-retrieval/missing_info_rerun_zh_fs/f4.jpg, assets/media/knowledge-retrieval/missing_info_rerun_zh_fs/f5.jpg], en: [assets/media/knowledge-retrieval/missing_info_rerun_fs/f1.jpg, assets/media/knowledge-retrieval/missing_info_rerun_fs/f2.jpg, assets/media/knowledge-retrieval/missing_info_rerun_fs/f3.jpg, assets/media/knowledge-retrieval/missing_info_rerun_fs/f4.jpg, assets/media/knowledge-retrieval/missing_info_rerun_fs/f5.jpg]}
+    caption: {zh: "补齐缺失信息：在条目页回答系统提出的问题，受影响的评估被标记为需重新评估；重跑后页面列出新信息、判断变化和新的结论", en: "Closing the gaps: the questions the system raised are answered on the item page, affected assessments are flagged, and a re-run lists the new facts, the changed judgements and the new verdict"}
+  - kind: gif
+    src: {zh: assets/media/knowledge-retrieval/candidate_matrix_zh.gif, en: assets/media/knowledge-retrieval/candidate_matrix.gif}
+    poster: {zh: assets/media/knowledge-retrieval/candidate_matrix_zh.jpg, en: assets/media/knowledge-retrieval/candidate_matrix.jpg}
+    frames: {zh: [assets/media/knowledge-retrieval/candidate_matrix_zh_fs/f1.jpg, assets/media/knowledge-retrieval/candidate_matrix_zh_fs/f2.jpg, assets/media/knowledge-retrieval/candidate_matrix_zh_fs/f3.jpg, assets/media/knowledge-retrieval/candidate_matrix_zh_fs/f4.jpg], en: [assets/media/knowledge-retrieval/candidate_matrix_fs/f1.jpg, assets/media/knowledge-retrieval/candidate_matrix_fs/f2.jpg, assets/media/knowledge-retrieval/candidate_matrix_fs/f3.jpg, assets/media/knowledge-retrieval/candidate_matrix_fs/f4.jpg]}
+    caption: {zh: "候选对比矩阵：按关键、重要、次要、物流分级，逐项对比多个候选；悬停任一单元格或列头查看依据", en: "Candidate matrix: several candidates compared attribute by attribute, grouped as critical, important, minor and logistics; hovering a cell or a column shows the reasoning"}
 links: []
 zh:
-  title: 知识抽取与检索增强系统（RAG）
-  tagline: 一个文档智能系统：从非结构化文档中抽取结构化知识，按向量相似度检索证据，并用评测闭环保证回答有据可依。
+  title: 知识抽取与多模型评估系统（RAG）
+  tagline: 一个文档智能系统：从非结构化文档中抽取结构化知识，按向量相似度检索证据，由多个模型评估匹配度并给出置信度，每条结论都带着可点击的原文引用。
   problem: |
-    大量知识藏在冗长、格式不一的文档里。语言模型读得很快，但在没有充分证据时也可能给出很笃定的回答。
+    大量知识藏在冗长、格式不一的文档里。语言模型读得很快，但在证据不足时也可能给出很笃定的回答，而且很难核对它到底依据了什么。
     需要的是一个既能找到相关知识、又能让每个结论都经得起核对的系统。
   approach: |
-    - 知识抽取流水线把文档转成结构化记录，每条记录都保留原始措辞和出处。
+    - 知识抽取流水线把文档转成结构化记录，每条记录都保留原始措辞、页码和出处。
     - 基于嵌入和向量数据库做检索，对候选证据做相似度打分和排序。
-    - LLM 智能体只依据检索到的证据作答；证据不足时明确说明，而不是猜测。
-    - 模型服务不可用时自动退回更简单的方法，系统照常运行。
+    - 多个模型分别评估匹配度：给出结论、置信度和逐项分级（关键 / 重要 / 次要 / 物流），并汇总成综合结论。
+    - 模型推理中的每个论断都带引用：悬停查看支撑它的原文片段，点击打开来源文档并高亮对应段落。
+    - 确定性规则校验在模型之后把关：关键信息缺失时绝不放行，而是生成具体问题；回答带来源入库，重跑后展示判断如何变化。
+    - 模型服务不可用时自动退回更简单的方法，系统照常运行；界面支持中英文。
   results: |
     - 建立了基于人工核对参考集的评测闭环，同时跟踪回答质量和“错得很自信”的情况，后者被压到很低。
-    - 经过检索调优，相关证据被找到的可靠性明显提高。
+    - 经过检索调优，相关证据被找到的可靠性明显提高；每个结论都能在一次悬停内追溯到原文。
   contribution: |
-    独立完成，从数据处理、抽取与检索、智能体逻辑、界面到评测和自动化测试。
+    独立完成，从数据处理、抽取与检索、多模型评估与规则校验、界面到评测和自动化测试。
   challenges: |
-    - 有据可依先于“看起来准”：评测既看对的比例，也看没有证据却很笃定的比例。
-    - 可追溯：每条知识在被规范化之后，仍保留原始说法和出处。
-  note: 项目背景、数据和具体设置均不公开；动图是用中性占位内容重新制作的演示。
+    - 有据可依先于“看起来准”：评测既看对的比例，也看没有证据却很笃定的比例；规则校验宁可多问一句。
+    - 可追溯：每条知识在被规范化之后，仍保留原始说法和出处，引用直接指回文档中的那一段。
+  note: 项目背景、数据和具体设置均不公开；动图展示的是真实界面，但所有内容都已替换为中性的占位数据（小家电示例），模型名称也已匿名化。
 en:
-  title: Knowledge extraction and retrieval-augmented system (RAG)
-  tagline: "A document-intelligence system that extracts structured knowledge from unstructured documents, retrieves evidence by vector similarity, and keeps answers grounded with an evaluation loop."
+  title: Knowledge extraction and multi-model assessment system (RAG)
+  tagline: "A document-intelligence system that extracts structured knowledge from unstructured documents, retrieves evidence by vector similarity, lets several models assess the fit with their confidence, and links every claim back to its source passage."
   problem: |
     Much knowledge sits in long, inconsistently formatted documents. Language models read them quickly, but they can
-    also answer confidently without enough evidence. The aim was a system that finds the relevant knowledge and makes
-    every statement checkable.
+    also answer confidently without enough evidence, and it is hard to check what an answer rests on. The aim was a
+    system that finds the relevant knowledge and makes every statement checkable.
   approach: |
-    - A knowledge-extraction pipeline turns documents into structured records; each record keeps its original wording
-      and its source.
+    - A knowledge-extraction pipeline turns documents into structured records; each record keeps its original wording,
+      its page and its source.
     - Retrieval with embeddings and a vector database; candidate evidence is scored for similarity and ranked.
-    - An LLM agent answers from retrieved evidence only and says so when the evidence is not enough, instead of
-      guessing.
-    - When a model service is unavailable, the system falls back to simpler methods and keeps running.
+    - Several models assess the fit independently: each gives a verdict, a confidence and a per-attribute
+      classification (critical / important / minor / logistics), combined into a consensus.
+    - Every claim in the model's reasoning carries a citation: hovering shows the supporting passage, and a click opens
+      the source document with that passage highlighted.
+    - A deterministic rule check has the last word: a missing critical fact never passes; it becomes a precise
+      question, the answer is stored with its source, and a re-run shows what changed.
+    - When a model service is unavailable, the system falls back to simpler methods and keeps running; the interface
+      is bilingual.
   results: |
     - An evaluation loop on a hand-verified reference set tracks answer quality and confidently wrong answers side by
       side; the latter were brought down to a very low level.
-    - Retrieval tuning made finding the relevant evidence clearly more reliable.
+    - Retrieval tuning made finding the relevant evidence clearly more reliable, and every conclusion can be traced to
+      its source in one hover.
   contribution: |
-    Solo, end to end: data handling, extraction and retrieval, agent logic, interface, evaluation and automated tests.
+    Solo, end to end: data handling, extraction and retrieval, multi-model assessment and rule check, interface,
+    evaluation and automated tests.
   challenges: |
     - Grounded before impressive: the evaluation counts not only correct answers but also confident answers without
-      evidence.
-    - Traceability: every piece of knowledge keeps its original wording and source, even after normalisation.
-  note: Context, data and setup are kept confidential; the animations are a neutral re-creation with placeholder content.
+      evidence, and the rule check would rather ask one more question.
+    - Traceability: every piece of knowledge keeps its original wording and source after normalisation, and each
+      citation points back to the exact passage in the document.
+  note: "Context, data and setup are kept confidential. The animations show the real interface, but all content is replaced with neutral placeholder data (small kitchen appliances) and model names are anonymised."
