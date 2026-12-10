@@ -198,3 +198,12 @@ def test_background_sky_on_every_site_page_only(built):
         assert "sky" not in tpl.read_text(encoding="utf8"), tpl
     css = (ROOT / "static" / "site.css").read_text(encoding="utf8")
     assert re.search(r"@media print \{[^}]*\.sky", css)
+    js = (ROOT / "static" / "sky.js").read_text(encoding="utf8")
+    # always-on flow, pointer ripples and click ripples, listened for on the whole window
+    assert 'window.addEventListener("pointermove"' in js and 'window.addEventListener("pointerdown"' in js
+    assert "prepFlow" in js and "addWave" in js
+    # reduced motion slows the sky down but must not freeze it (no early return in wake)
+    assert "prefers-reduced-motion: reduce" in js
+    wake = js[js.index("function wake()"):js.index("function sleep()")]
+    assert "reduce" not in wake
+    assert "__sky" not in js  # no debug hooks shipped
